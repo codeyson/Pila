@@ -207,3 +207,57 @@ html, body {
 .field-help { font-size: 0.875rem; color: var(--color-muted-foreground); }
 .optional { font-weight: 400; color: var(--color-muted-foreground); }
 .button-secondary svg { width: 1.25rem; height: 1.25rem; }
+
+/* Now-serving TV display: read from across a room (dark green, white numbers). */
+.shell:has(.tv) { max-width: none; padding: 0; }
+.tv {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 3vw;
+  padding: 3vw 4vw;
+  background: var(--color-foreground);
+  color: #ffffff;
+}
+.tv-header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 2vw; }
+.tv-brand { font-weight: 800; color: #6ee7b7; font-size: 2.2vw; }
+.tv-business { font-size: 3vw; font-weight: 700; }
+.tv-now { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.tv-label { font-size: 3vw; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a7f3d0; }
+.tv-number {
+  font-size: 26vw;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  animation: tv-flash 1.2s var(--ease);
+}
+.tv-waiting { font-size: 2.6vw; color: #d1fae5; margin-top: 1vw; }
+.tv-join {
+  align-self: center;
+  background: #ffffff;
+  color: var(--color-foreground);
+  border-radius: 2vw;
+  padding: 2.5vw;
+  text-align: center;
+}
+.tv-qr svg { width: 100%; height: auto; display: block; }
+.tv-join-title { font-size: 2.4vw; font-weight: 800; margin-top: 1.2vw; }
+.tv-join-sub { font-size: 1.4vw; color: var(--color-muted-foreground); margin-top: 0.5vw; }
+.tv-url { font-size: 1.3vw; font-weight: 600; margin-top: 1vw; word-break: break-all; }
+@keyframes tv-flash {
+  0% { color: #fdba74; transform: scale(1.06); }
+  100% { color: #ffffff; transform: scale(1); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .tv { grid-template-columns: 1fr; }
+  .tv-number { font-size: 45vw; }
+  .tv-label, .tv-business { font-size: 6vw; }
+  .tv-waiting, .tv-join-title { font-size: 5vw; }
+  .tv-join-sub, .tv-url, .tv-brand { font-size: 3.5vw; }
+}
+.tv-idle { font-size: 4vw; font-weight: 700; margin: 4vw 0; color: #d1fae5; }
+.tv-qr { width: min(100%, 22vw); margin: 0 auto; }
+.tv-join { padding: 2vw; }
+.idle { font-size: 1.25rem; font-weight: 600; margin-top: var(--space-md); color: var(--color-muted-foreground); }

@@ -71,7 +71,11 @@ export function StaffScreen({
     <>
       <section className="card" aria-label="Now serving">
         <p className="label">Now serving</p>
-        <p className="number">{status.nowServing ?? "–"}</p>
+        {status.nowServing === null ? (
+          <p className="idle">Nobody yet. Tap Call next.</p>
+        ) : (
+          <p className="number">{status.nowServing}</p>
+        )}
       </section>
       <div className="stat">
         <span className="label">Waiting</span>
