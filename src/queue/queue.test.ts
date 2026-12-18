@@ -123,3 +123,102 @@ describe("the Ticket view", () => {
     expect(await queue.getTicket("not-a-real-token")).toBeNull();
   });
 });
+
+describe("Call next", () => {
+  async function callNext() {
+    const result = await queue.callNext("kuya-barbers");
+    if (result.kind === "business_not_found") throw new Error("business not found");
+    return result;
+  }
+
+  it("calls the lowest waiting Number first", async () => {
+    await join();
+    await join();
+    expect(await callNext()).toEqual({ kind: "called", number: 1 });
+    expect(await callNext()).toEqual({ kind: "called", number: 2 });
+  });
+
+  it("marks the previously called Ticket as served", async () => {
+    const first = await join();
+    await join();
+    await callNext();
+    await callNext();
+    expect((await queue.getTicket(first.token))?.status).toBe("served");
+  });
+
+  it("shows the called Ticket as called, with itself as now serving", async () => {
+    const first = await join();
+    await callNext();
+    expect(await queue.getTicket(first.token)).toMatchObject({
+      status: "called",
+      nowServing: 1,
+      peopleAhead: 0,
+    });
+  });
+
+  it("updates now serving and people ahead for everyone still waiting", async () => {
+    await join();
+    await join();
+    const third = await join();
+    await callNext();
+    expect(await queue.getTicket(third.token)).toMatchObject({ nowServing: 1, peopleAhead: 1 });
+    await callNext();
+    expect(await queue.getTicket(third.token)).toMatchObject({ nowServing: 2, peopleAhead: 0 });
+  });
+
+  it("says the Queue is empty when nobody is waiting, and serves the last called Ticket", async () => {
+    const only = await join();
+    await callNext();
+    expect(await callNext()).toEqual({ kind: "empty" });
+    expect((await queue.getTicket(only.token))?.status).toBe("served");
+  });
+
+  it("says the Queue is empty before anyone has joined today", async () => {
+    expect(await callNext()).toEqual({ kind: "empty" });
+  });
+
+  it("never calls the same Ticket twice when two Staff phones tap at once", async () => {
+    await join();
+    await join();
+    const [a, b] = await Promise.all([callNext(), callNext()]);
+    expect([a, b].map((r) => (r.kind === "called" ? r.number : null)).sort()).toEqual([1, 2]);
+  });
+
+  it("only calls today's Tickets", async () => {
+    await join();
+    clock.set("2027-01-11T01:00:00Z");
+    expect(await callNext()).toEqual({ kind: "empty" });
+  });
+
+  it("refuses an unknown Business", async () => {
+    expect(await queue.callNext("nobody")).toEqual({ kind: "business_not_found" });
+  });
+});
+
+describe("the Queue status (for the Staff screen)", () => {
+  it("shows the Business, now serving and how many are waiting", async () => {
+    await join();
+    await join();
+    await join();
+    await queue.callNext("kuya-barbers");
+    expect(await queue.getQueueStatus("kuya-barbers")).toEqual({
+      businessName: "Kuya's Barbershop",
+      nowServing: 1,
+      waitingCount: 2,
+    });
+  });
+
+  it("starts empty each day", async () => {
+    await join();
+    clock.set("2027-01-11T01:00:00Z");
+    expect(await queue.getQueueStatus("kuya-barbers")).toEqual({
+      businessName: "Kuya's Barbershop",
+      nowServing: null,
+      waitingCount: 0,
+    });
+  });
+
+  it("returns nothing for an unknown Business", async () => {
+    expect(await queue.getQueueStatus("nobody")).toBeNull();
+  });
+});

@@ -6,6 +6,7 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 
 - **Business**: A shop that runs a queue on Pila, such as a clinic or barbershop. For now, the Pila team creates each business by hand. There's no self-signup.
 - **Owner**: The one login for a Business. The Owner can share a **Staff link** (protected by a PIN) with workers.
+- **Staff session**: A Staff phone signed in with the Staff PIN (a cookie). Changing the PIN signs out every Staff session.
 - **Staff**: Anyone with the Staff link. They run the Queue from the **Staff screen**.
 - **Queue**: The single line of a Business. One Queue per Business for now. It is either **open** (accepting joins) or **closed**.
 - **Queue day**: One day of a Queue, in the Business's time zone. It holds that day's Tickets and the last Number given out, which is why Numbers restart at 1 every day.
@@ -41,4 +42,5 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 
 - Customers use a web page opened from the QR code. No app to install.
 - Customers can't join remotely in the pilot, to prevent fake tickets. Remote joining may come later as a paid upgrade.
+- Live updates poll the server every 3 seconds while the page is visible, instead of using Supabase Realtime. It works on any host with no extra keys, which is enough for a pilot. Realtime can replace it later behind the same pages.
 - Stack: Next.js on Vercel and Supabase (Postgres, live updates, auth). An SMS service from the Philippines handles texts.

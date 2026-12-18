@@ -7,8 +7,10 @@ A virtual queue for small businesses. Customers scan a QR code, get a number, an
 1. `npm install`
 2. Create a free Supabase project, copy `.env.example` to `.env.local`, and fill in `DATABASE_URL` (Transaction pooler connection string).
 3. `npm run db:migrate` to create the tables.
-4. `npm run create-business -- kuya-barbers "Kuya's Barbershop"` prints the join URL.
-5. `npm run dev` and open the join URL.
+4. `npm run create-business -- kuya-barbers "Kuya's Barbershop"` prints the join URL, the Staff screen URL and a Staff PIN.
+5. `npm run dev`, open the join URL on one phone/window and the Staff screen on another.
+
+Change a Staff PIN with `npm run set-staff-pin -- kuya-barbers 123456`.
 
 The scripts read `.env.local` automatically (Node 22 or newer).
 

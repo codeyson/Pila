@@ -30,6 +30,18 @@ export interface TicketView {
   peopleAhead: number;
 }
 
+export type CallNextResult =
+  | { kind: "called"; number: number }
+  | { kind: "empty" }
+  | { kind: "business_not_found" };
+
+export interface QueueStatus {
+  businessName: string;
+  /** The Number currently called, or null if nobody is being served. */
+  nowServing: number | null;
+  waitingCount: number;
+}
+
 export interface Business {
   name: string;
   slug: string;
@@ -48,6 +60,9 @@ export interface Queue {
   findBusiness(slug: string): Promise<Business | null>;
   join(businessSlug: string): Promise<JoinResult>;
   getTicket(token: string): Promise<TicketView | null>;
+  /** Serves the called Ticket and calls the lowest waiting Number, atomically. */
+  callNext(businessSlug: string): Promise<CallNextResult>;
+  getQueueStatus(businessSlug: string): Promise<QueueStatus | null>;
 }
 
 function newToken(): string {
@@ -99,6 +114,59 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
         );
         return { kind: "joined", number: queueDay.last_number, token, day } as const;
       });
+    },
+
+    async callNext(businessSlug) {
+      return db.transaction(async (tx) => {
+        const [business] = await tx.query<{ id: string; timezone: string }>(
+          `select id, timezone from business where slug = $1`,
+          [businessSlug],
+        );
+        if (!business) return { kind: "business_not_found" } as const;
+
+        // Locking today's Queue day makes concurrent Call next taps run one
+        // after another, so two Staff phones can't call the same Ticket.
+        const [queueDay] = await tx.query<{ id: string }>(
+          `select id from queue_day where business_id = $1 and day = $2 for update`,
+          [business.id, dayIn(business.timezone, clock.now())],
+        );
+        if (!queueDay) return { kind: "empty" } as const;
+
+        await tx.query(
+          `update ticket set status = 'served' where queue_day_id = $1 and status = 'called'`,
+          [queueDay.id],
+        );
+        const [called] = await tx.query<{ number: number }>(
+          `update ticket set status = 'called', called_at = $2
+            where id = (select id from ticket
+                         where queue_day_id = $1 and status = 'waiting'
+                         order by number limit 1)
+            returning number`,
+          [queueDay.id, clock.now()],
+        );
+        return called ? ({ kind: "called", number: called.number } as const) : ({ kind: "empty" } as const);
+      });
+    },
+
+    async getQueueStatus(businessSlug) {
+      const [business] = await db.query<{ id: string; name: string; timezone: string }>(
+        `select id, name, timezone from business where slug = $1`,
+        [businessSlug],
+      );
+      if (!business) return null;
+      const [row] = await db.query<{ now_serving: number | null; waiting_count: number }>(
+        `select max(t.number) filter (where t.status = 'called') as now_serving,
+                count(t.id) filter (where t.status = 'waiting')::int as waiting_count
+           from queue_day q
+           left join ticket t on t.queue_day_id = q.id
+          where q.business_id = $1 and q.day = $2`,
+        [business.id, dayIn(business.timezone, clock.now())],
+      );
+      return {
+        businessName: business.name,
+        nowServing: row?.now_serving ?? null,
+        waitingCount: row?.waiting_count ?? 0,
+      };
     },
 
     async getTicket(token) {

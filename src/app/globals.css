@@ -153,3 +153,26 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0ms !important; transition-duration: 0ms !important; }
 }
+
+/* Staff screen */
+.button-xl { min-height: 5.5rem; font-size: 1.5rem; }
+
+.form { display: flex; flex-direction: column; gap: var(--space-sm); }
+.field-label { font-weight: 600; }
+.input {
+  min-height: 3.5rem;
+  padding: var(--space-md);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-foreground);
+  font: inherit;
+  font-size: 1.5rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.input:focus-visible { border-color: var(--color-ring); }
+.input[aria-invalid="true"] { border-color: #dc2626; }
+.field-error { color: #b91c1c; font-weight: 600; margin-bottom: var(--space-sm); }
+.form .button { margin-top: var(--space-sm); }
