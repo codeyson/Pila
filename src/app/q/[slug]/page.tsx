@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { getQueue } from "@/queue/server";
 import { Brand, BellIcon } from "@/components/icons";
 import { joinQueue } from "./actions";
@@ -17,6 +18,7 @@ export default function JoinPage({ params }: PageProps<"/q/[slug]">) {
 
 async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
   const { slug } = await params;
+  await io(); // Queue reads use the current time, so render per request.
   const business = await getQueue().findBusiness(slug);
   if (!business) notFound();
 

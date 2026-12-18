@@ -26,14 +26,31 @@ export interface TicketView {
   day: string;
   /** The Number currently called, or null if nobody is being served. */
   nowServing: number | null;
-  /** Waiting Tickets with a lower Number. 0 unless this Ticket is waiting. */
+  /** Waiting Tickets that will be called before this one. 0 unless this Ticket is waiting. */
   peopleAhead: number;
+  /** When a skipped Ticket's grace period ends (ISO time), otherwise null. */
+  graceEndsAt: string | null;
 }
 
 export type CallNextResult =
   | { kind: "called"; number: number }
   | { kind: "empty" }
   | { kind: "business_not_found" };
+
+export type SkipResult = { kind: "skipped"; number: number } | { kind: "nothing_called" } | { kind: "business_not_found" };
+export type ServeResult = { kind: "served"; number: number } | { kind: "nothing_called" } | { kind: "business_not_found" };
+export type ReturnResult =
+  | { kind: "returned" }
+  | { kind: "too_late" }
+  | { kind: "not_skipped" }
+  | { kind: "not_found" };
+export type UndoResult =
+  | { kind: "undone"; nowServing: number | null }
+  | { kind: "nothing_to_undo" }
+  | { kind: "business_not_found" };
+
+/** How long a skipped Customer has to come back (CONTEXT.md: grace period). */
+export const GRACE_PERIOD_MS = 5 * 60 * 1000;
 
 export interface QueueStatus {
   businessName: string;
@@ -63,6 +80,39 @@ export interface Queue {
   /** Serves the called Ticket and calls the lowest waiting Number, atomically. */
   callNext(businessSlug: string): Promise<CallNextResult>;
   getQueueStatus(businessSlug: string): Promise<QueueStatus | null>;
+  /** The called Customer didn't show: skip them and start their grace period. */
+  skip(businessSlug: string): Promise<SkipResult>;
+  /** A skipped Customer is back within the grace period: they're called next. */
+  returnFromSkip(token: string): Promise<ReturnResult>;
+  markServed(businessSlug: string): Promise<ServeResult>;
+  /** Reverses the last Call next. */
+  undoLastCall(businessSlug: string): Promise<UndoResult>;
+}
+
+type Tx = Db;
+
+/**
+ * Finds the Business and locks today's Queue day, so Staff actions on the
+ * same Queue run one after another. queueDayId is null before anyone joined.
+ */
+async function lockToday(tx: Tx, businessSlug: string, now: Date) {
+  const [business] = await tx.query<{ id: string; timezone: string }>(
+    `select id, timezone from business where slug = $1`,
+    [businessSlug],
+  );
+  if (!business) return null;
+  const [queueDay] = await tx.query<{ id: string }>(
+    `select id from queue_day where business_id = $1 and day = $2 for update`,
+    [business.id, dayIn(business.timezone, now)],
+  );
+  if (queueDay) {
+    await tx.query(
+      `update ticket set status = 'expired'
+        where queue_day_id = $1 and status = 'skipped' and skipped_at <= $2`,
+      [queueDay.id, new Date(now.getTime() - GRACE_PERIOD_MS)],
+    );
+  }
+  return { queueDayId: queueDay?.id ?? null };
 }
 
 function newToken(): string {
@@ -118,33 +168,107 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
 
     async callNext(businessSlug) {
       return db.transaction(async (tx) => {
-        const [business] = await tx.query<{ id: string; timezone: string }>(
-          `select id, timezone from business where slug = $1`,
-          [businessSlug],
-        );
-        if (!business) return { kind: "business_not_found" } as const;
-
-        // Locking today's Queue day makes concurrent Call next taps run one
-        // after another, so two Staff phones can't call the same Ticket.
-        const [queueDay] = await tx.query<{ id: string }>(
-          `select id from queue_day where business_id = $1 and day = $2 for update`,
-          [business.id, dayIn(business.timezone, clock.now())],
-        );
-        if (!queueDay) return { kind: "empty" } as const;
+        const now = clock.now();
+        const today = await lockToday(tx, businessSlug, now);
+        if (!today) return { kind: "business_not_found" } as const;
+        if (!today.queueDayId) return { kind: "empty" } as const;
 
         await tx.query(
-          `update ticket set status = 'served' where queue_day_id = $1 and status = 'called'`,
-          [queueDay.id],
+          `update ticket set status = 'served', served_at = $2 where queue_day_id = $1 and status = 'called'`,
+          [today.queueDayId, now],
         );
+        // Customers back from a skip go first, in the order they came back.
         const [called] = await tx.query<{ number: number }>(
           `update ticket set status = 'called', called_at = $2
             where id = (select id from ticket
                          where queue_day_id = $1 and status = 'waiting'
-                         order by number limit 1)
+                         order by returned_at nulls last, number limit 1)
             returning number`,
-          [queueDay.id, clock.now()],
+          [today.queueDayId, now],
         );
         return called ? ({ kind: "called", number: called.number } as const) : ({ kind: "empty" } as const);
+      });
+    },
+
+    async skip(businessSlug) {
+      return db.transaction(async (tx) => {
+        const now = clock.now();
+        const today = await lockToday(tx, businessSlug, now);
+        if (!today) return { kind: "business_not_found" } as const;
+        const [skipped] = await tx.query<{ number: number }>(
+          `update ticket set status = 'skipped', skipped_at = $2
+            where queue_day_id = $1 and status = 'called' returning number`,
+          [today.queueDayId, now],
+        );
+        return skipped ? ({ kind: "skipped", number: skipped.number } as const) : ({ kind: "nothing_called" } as const);
+      });
+    },
+
+    async returnFromSkip(token) {
+      return db.transaction(async (tx) => {
+        const now = clock.now();
+        const [ticket] = await tx.query<{ id: string; status: TicketStatus; skipped_at: Date | null }>(
+          `select id, status, skipped_at from ticket where token = $1 for update`,
+          [token],
+        );
+        if (!ticket) return { kind: "not_found" } as const;
+        if (ticket.status !== "skipped") return { kind: "not_skipped" } as const;
+        if (now.getTime() - new Date(ticket.skipped_at!).getTime() >= GRACE_PERIOD_MS) {
+          await tx.query(`update ticket set status = 'expired' where id = $1`, [ticket.id]);
+          return { kind: "too_late" } as const;
+        }
+        await tx.query(`update ticket set status = 'waiting', returned_at = $2 where id = $1`, [ticket.id, now]);
+        return { kind: "returned" } as const;
+      });
+    },
+
+    async markServed(businessSlug) {
+      return db.transaction(async (tx) => {
+        const now = clock.now();
+        const today = await lockToday(tx, businessSlug, now);
+        if (!today) return { kind: "business_not_found" } as const;
+        const [served] = await tx.query<{ number: number }>(
+          `update ticket set status = 'served', served_at = $2
+            where queue_day_id = $1 and status = 'called' returning number`,
+          [today.queueDayId, now],
+        );
+        return served ? ({ kind: "served", number: served.number } as const) : ({ kind: "nothing_called" } as const);
+      });
+    },
+
+    async undoLastCall(businessSlug) {
+      return db.transaction(async (tx) => {
+        const today = await lockToday(tx, businessSlug, clock.now());
+        if (!today) return { kind: "business_not_found" } as const;
+        if (!today.queueDayId) return { kind: "nothing_to_undo" } as const;
+
+        const [current] = await tx.query<{ id: string; called_at: Date }>(
+          `select id, called_at from ticket where queue_day_id = $1 and status = 'called'`,
+          [today.queueDayId],
+        );
+        // The Ticket that the last Call next served shares its timestamp. With
+        // nobody called (the last tap emptied the line), take the last served.
+        const [previous] = current
+          ? await tx.query<{ id: string; number: number }>(
+              `select id, number from ticket
+                where queue_day_id = $1 and status = 'served' and served_at = $2 limit 1`,
+              [today.queueDayId, current.called_at],
+            )
+          : await tx.query<{ id: string; number: number }>(
+              `select id, number from ticket
+                where queue_day_id = $1 and status = 'served' and served_at is not null
+                order by served_at desc limit 1`,
+              [today.queueDayId],
+            );
+        if (!current && !previous) return { kind: "nothing_to_undo" } as const;
+
+        if (current) {
+          await tx.query(`update ticket set status = 'waiting', called_at = null where id = $1`, [current.id]);
+        }
+        if (previous) {
+          await tx.query(`update ticket set status = 'called', served_at = null where id = $1`, [previous.id]);
+        }
+        return { kind: "undone", nowServing: previous?.number ?? null } as const;
       });
     },
 
@@ -170,30 +294,38 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
     },
 
     async getTicket(token) {
+      const now = clock.now();
       const [row] = await db.query<{
         number: number;
         status: TicketStatus;
+        skipped_at: Date | null;
         business_name: string;
         business_slug: string;
         day: string;
         now_serving: number | null;
         people_ahead: number;
       }>(
-        `select t.number, t.status,
+        `select t.number,
+                case when t.status = 'skipped' and t.skipped_at <= $2 then 'expired' else t.status end as status,
+                t.skipped_at,
                 b.name as business_name, b.slug as business_slug,
                 to_char(q.day, 'YYYY-MM-DD') as day,
                 (select max(c.number) from ticket c
                   where c.queue_day_id = t.queue_day_id and c.status = 'called') as now_serving,
                 case when t.status = 'waiting' then
                   (select count(*)::int from ticket a
-                    where a.queue_day_id = t.queue_day_id
-                      and a.status = 'waiting' and a.number < t.number)
+                    where a.queue_day_id = t.queue_day_id and a.status = 'waiting' and a.id <> t.id
+                      and (
+                        -- Customers back from a skip are ahead of everyone who wasn't skipped.
+                        (a.returned_at is not null and (t.returned_at is null or a.returned_at < t.returned_at))
+                        or (a.returned_at is null and t.returned_at is null and a.number < t.number)
+                      ))
                 else 0 end as people_ahead
            from ticket t
            join queue_day q on q.id = t.queue_day_id
            join business b on b.id = q.business_id
           where t.token = $1`,
-        [token],
+        [token, new Date(now.getTime() - GRACE_PERIOD_MS)],
       );
       if (!row) return null;
       return {
@@ -204,6 +336,10 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
         day: row.day,
         nowServing: row.now_serving,
         peopleAhead: row.people_ahead,
+        graceEndsAt:
+          row.status === "skipped" && row.skipped_at
+            ? new Date(new Date(row.skipped_at).getTime() + GRACE_PERIOD_MS).toISOString()
+            : null,
       };
     },
   };

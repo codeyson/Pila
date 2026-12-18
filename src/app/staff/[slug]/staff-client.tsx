@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import type { QueueStatus } from "@/queue/queue";
 import { usePoll } from "@/lib/use-poll";
-import type { CallNextOutcome, SignInState } from "./actions";
+import type { SignInState, StaffActionKind, StaffOutcome } from "./actions";
 
 export function PinForm({
   action,
@@ -44,23 +44,28 @@ export function PinForm({
 export function StaffScreen({
   slug,
   initial,
-  callNext,
+  act,
 }: {
   slug: string;
   initial: QueueStatus;
-  callNext: () => Promise<CallNextOutcome>;
+  act: (kind: StaffActionKind) => Promise<StaffOutcome>;
 }) {
   const [status, setStatus] = usePoll<QueueStatus>(`/api/staff/${encodeURIComponent(slug)}/status`, initial);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
+  const [running, setRunning] = useState<StaffActionKind | null>(null);
 
-  function onCallNext() {
+  function run(kind: StaffActionKind) {
+    setRunning(kind);
     startTransition(async () => {
-      const outcome = await callNext();
+      const outcome = await act(kind);
       setStatus(outcome.status);
       setMessage(outcome.message);
+      setRunning(null);
     });
   }
+
+  const someoneCalled = status.nowServing !== null;
 
   return (
     <>
@@ -75,13 +80,24 @@ export function StaffScreen({
       <button
         className="button button-xl"
         type="button"
-        onClick={onCallNext}
+        onClick={() => run("callNext")}
         disabled={pending}
-        aria-busy={pending}
+        aria-busy={running === "callNext"}
       >
-        {pending && <span className="spinner" aria-hidden="true" />}
-        {pending ? "Calling…" : "Call next"}
+        {running === "callNext" && <span className="spinner" aria-hidden="true" />}
+        {running === "callNext" ? "Calling…" : "Call next"}
       </button>
+      <div className="button-row">
+        <button className="button button-secondary" type="button" onClick={() => run("skip")} disabled={pending || !someoneCalled}>
+          Skip
+        </button>
+        <button className="button button-secondary" type="button" onClick={() => run("markServed")} disabled={pending || !someoneCalled}>
+          Served
+        </button>
+        <button className="button button-secondary" type="button" onClick={() => run("undo")} disabled={pending}>
+          Undo
+        </button>
+      </div>
       <p className="status" role="status" aria-atomic="true">
         {message}
       </p>

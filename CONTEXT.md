@@ -22,7 +22,8 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 ## Ticket lifecycle
 
 `waiting` → `called` → `served`
-`called` → `skipped` → (back within 5 min) `called` | (after 5 min) `expired`
+`called` → `skipped` → (taps "I'm back" within 5 min) `waiting`, at the front of the line → `called` | (after 5 min) `expired`
+`called` → `waiting` / previous `served` → `called` (**Undo** of the last Call next)
 `waiting` at midnight → `expired` (the daily reset clears it)
 `waiting` → `left` (the Customer leaves the Queue themselves)
 

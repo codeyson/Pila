@@ -22,15 +22,38 @@ export async function signInStaff(slug: string, _prev: SignInState, formData: Fo
   redirect(`/staff/${encodeURIComponent(slug)}`);
 }
 
-export type CallNextOutcome = { status: QueueStatus; message: string };
+export type StaffOutcome = { status: QueueStatus; message: string };
+export type StaffActionKind = "callNext" | "skip" | "markServed" | "undo";
 
-export async function callNextAction(slug: string): Promise<CallNextOutcome> {
-  if (!(await isStaffOf(slug))) redirect(`/staff/${encodeURIComponent(slug)}`);
+async function describe(slug: string, kind: StaffActionKind): Promise<string> {
   const queue = getQueue();
-  const result = await queue.callNext(slug);
-  const status = await queue.getQueueStatus(slug);
+  switch (kind) {
+    case "callNext": {
+      const r = await queue.callNext(slug);
+      return r.kind === "called" ? `Now calling number ${r.number}.` : "Nobody is waiting right now.";
+    }
+    case "skip": {
+      const r = await queue.skip(slug);
+      return r.kind === "skipped"
+        ? `Skipped number ${r.number}. They have 5 minutes to come back.`
+        : "Nobody is being called right now.";
+    }
+    case "markServed": {
+      const r = await queue.markServed(slug);
+      return r.kind === "served" ? `Number ${r.number} served.` : "Nobody is being called right now.";
+    }
+    case "undo": {
+      const r = await queue.undoLastCall(slug);
+      if (r.kind !== "undone") return "Nothing to undo.";
+      return r.nowServing ? `Undone. Now serving number ${r.nowServing} again.` : "Undone.";
+    }
+  }
+}
+
+export async function staffAction(slug: string, kind: StaffActionKind): Promise<StaffOutcome> {
+  if (!(await isStaffOf(slug))) redirect(`/staff/${encodeURIComponent(slug)}`);
+  const message = await describe(slug, kind);
+  const status = await getQueue().getQueueStatus(slug);
   if (!status) redirect("/");
-  const message =
-    result.kind === "called" ? `Now calling number ${result.number}.` : "Nobody is waiting right now.";
   return { status, message };
 }

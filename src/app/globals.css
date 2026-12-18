@@ -176,3 +176,18 @@ html, body {
 .input[aria-invalid="true"] { border-color: #dc2626; }
 .field-error { color: #b91c1c; font-weight: 600; margin-bottom: var(--space-sm); }
 .form .button { margin-top: var(--space-sm); }
+.button-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); }
+.button-secondary {
+  min-height: 3.5rem;
+  font-size: 1rem;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border: 2px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+.button-secondary:hover { background: #d1fae5; }
+.button-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+.card[data-tone="attention"] + .status { color: var(--color-attention); }
+.countdown { font-variant-numeric: tabular-nums; }
+.button-attention { background: var(--color-attention); color: var(--color-on-attention); }
+.button-attention:hover { background: #9a3412; }

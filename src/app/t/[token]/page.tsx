@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { Brand, BookmarkIcon } from "@/components/icons";
 import { getQueue } from "@/queue/server";
 import { LiveTicket } from "./live-ticket";
@@ -15,6 +16,7 @@ export default function TicketPage({ params }: PageProps<"/t/[token]">) {
 
 async function Ticket({ params }: { params: PageProps<"/t/[token]">["params"] }) {
   const { token } = await params;
+  await io(); // Queue reads use the current time, so render per request.
   const ticket = await getQueue().getTicket(token);
   if (!ticket) notFound();
 

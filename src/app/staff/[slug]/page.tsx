@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { Brand } from "@/components/icons";
 import { getQueue } from "@/queue/server";
 import { isStaffOf } from "@/staff/server";
-import { callNextAction, signInStaff } from "./actions";
+import { signInStaff, staffAction } from "./actions";
 import { PinForm, StaffScreen } from "./staff-client";
 
 export default function StaffPage({ params }: PageProps<"/staff/[slug]">) {
@@ -16,6 +17,7 @@ export default function StaffPage({ params }: PageProps<"/staff/[slug]">) {
 
 async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] }) {
   const { slug } = await params;
+  await io(); // Queue reads use the current time, so render per request.
   const status = await getQueue().getQueueStatus(slug);
   if (!status) notFound();
 
@@ -34,7 +36,7 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
     <>
       <Brand />
       <h1 className="business">{status.businessName}</h1>
-      <StaffScreen slug={slug} initial={status} callNext={callNextAction.bind(null, slug)} />
+      <StaffScreen slug={slug} initial={status} act={staffAction.bind(null, slug)} />
     </>
   );
 }

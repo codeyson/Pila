@@ -100,6 +100,7 @@ describe("the Ticket view", () => {
       day: "2027-01-10",
       nowServing: null,
       peopleAhead: 0,
+      graceEndsAt: null,
     });
   });
 
@@ -220,5 +221,90 @@ describe("the Queue status (for the Staff screen)", () => {
 
   it("returns nothing for an unknown Business", async () => {
     expect(await queue.getQueueStatus("nobody")).toBeNull();
+  });
+});
+
+describe("Skip, grace period, mark served and undo", () => {
+  const slug = "kuya-barbers";
+
+  it("skips the called Customer and gives them 5 minutes to come back", async () => {
+    const first = await join();
+    await queue.callNext(slug);
+    expect(await queue.skip(slug)).toEqual({ kind: "skipped", number: 1 });
+    expect(await queue.getTicket(first.token)).toMatchObject({
+      status: "skipped",
+      graceEndsAt: "2027-01-10T01:05:00.000Z",
+    });
+    expect((await queue.getQueueStatus(slug))?.nowServing).toBeNull();
+  });
+
+  it("calls a Customer who came back within the grace period next, ahead of the line", async () => {
+    const first = await join();
+    const second = await join();
+    await join();
+    await queue.callNext(slug); // #1
+    await queue.skip(slug);
+    clock.set("2027-01-10T01:04:00Z");
+    expect(await queue.returnFromSkip(first.token)).toEqual({ kind: "returned" });
+    expect(await queue.getTicket(first.token)).toMatchObject({ status: "waiting", peopleAhead: 0 });
+    expect((await queue.getTicket(second.token))?.peopleAhead).toBe(1);
+    expect(await queue.callNext(slug)).toEqual({ kind: "called", number: 1 });
+    expect(await queue.callNext(slug)).toEqual({ kind: "called", number: 2 });
+  });
+
+  it("expires a skipped Ticket after 5 minutes", async () => {
+    const first = await join();
+    await join();
+    await queue.callNext(slug);
+    await queue.skip(slug);
+    clock.set("2027-01-10T01:05:01Z");
+    expect((await queue.getTicket(first.token))?.status).toBe("expired");
+    expect(await queue.returnFromSkip(first.token)).toEqual({ kind: "too_late" });
+    expect(await queue.callNext(slug)).toEqual({ kind: "called", number: 2 });
+  });
+
+  it("only lets a skipped Ticket come back", async () => {
+    const first = await join();
+    expect(await queue.returnFromSkip(first.token)).toEqual({ kind: "not_skipped" });
+    expect(await queue.returnFromSkip("made-up")).toEqual({ kind: "not_found" });
+  });
+
+  it("says there is nobody to skip when nobody is called", async () => {
+    await join();
+    expect(await queue.skip(slug)).toEqual({ kind: "nothing_called" });
+  });
+
+  it("marks the called Ticket served", async () => {
+    const first = await join();
+    await queue.callNext(slug);
+    expect(await queue.markServed(slug)).toEqual({ kind: "served", number: 1 });
+    expect((await queue.getTicket(first.token))?.status).toBe("served");
+    expect((await queue.getQueueStatus(slug))?.nowServing).toBeNull();
+    expect(await queue.markServed(slug)).toEqual({ kind: "nothing_called" });
+  });
+
+  it("undoes an accidental Call next: the called Ticket waits again and the previous one is called again", async () => {
+    const first = await join();
+    const second = await join();
+    await queue.callNext(slug); // #1
+    clock.set("2027-01-10T01:02:00Z");
+    await queue.callNext(slug); // oops, #2
+    expect(await queue.undoLastCall(slug)).toEqual({ kind: "undone", nowServing: 1 });
+    expect((await queue.getTicket(first.token))?.status).toBe("called");
+    expect(await queue.getTicket(second.token)).toMatchObject({ status: "waiting", peopleAhead: 0 });
+    expect(await queue.callNext(slug)).toEqual({ kind: "called", number: 2 });
+  });
+
+  it("undoes a Call next that emptied the line by calling the last served Ticket again", async () => {
+    const only = await join();
+    await queue.callNext(slug);
+    await queue.callNext(slug); // empty, #1 served
+    expect(await queue.undoLastCall(slug)).toEqual({ kind: "undone", nowServing: 1 });
+    expect((await queue.getTicket(only.token))?.status).toBe("called");
+  });
+
+  it("has nothing to undo before anyone is called", async () => {
+    await join();
+    expect(await queue.undoLastCall(slug)).toEqual({ kind: "nothing_to_undo" });
   });
 });
