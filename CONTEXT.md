@@ -8,6 +8,7 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 - **Owner**: The one login for a Business. The Owner can share a **Staff link** (protected by a PIN) with workers.
 - **Staff**: Anyone with the Staff link. They run the Queue from the **Staff screen**.
 - **Queue**: The single line of a Business. One Queue per Business for now. It is either **open** (accepting joins) or **closed**.
+- **Queue day**: One day of a Queue, in the Business's time zone. It holds that day's Tickets and the last Number given out, which is why Numbers restart at 1 every day.
 - **Ticket**: A customer's place in the Queue, shown as a **Number**. Numbers restart at 1 every day.
 - **Customer**: A person holding a Ticket. They don't need an account or an app.
 - **Join QR**: The QR code posted in the shop. Scanning it opens the join page. Joining is only possible on site, through this QR code.
@@ -22,6 +23,7 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 `waiting` → `called` → `served`
 `called` → `skipped` → (back within 5 min) `called` | (after 5 min) `expired`
 `waiting` at midnight → `expired` (the daily reset clears it)
+`waiting` → `left` (the Customer leaves the Queue themselves)
 
 ## Notifications
 

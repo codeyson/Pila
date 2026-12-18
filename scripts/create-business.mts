@@ -1,6 +1,7 @@
 // Creates a Business and prints its join URL (what the Join QR should point to).
 // Usage: npm run create-business -- <slug> "<Business name>" [alert threshold]
-import { getQueue } from "@/queue/server";
+import { getDb } from "@/db/postgres";
+import { createQueue } from "@/queue/queue";
 
 const [slug, name, threshold] = process.argv.slice(2);
 if (!slug || !name || !/^[a-z0-9-]+$/.test(slug)) {
@@ -9,7 +10,8 @@ if (!slug || !name || !/^[a-z0-9-]+$/.test(slug)) {
   process.exit(1);
 }
 
-const business = await getQueue().createBusiness({
+const queue = createQueue({ db: getDb(), clock: { now: () => new Date() } });
+const business = await queue.createBusiness({
   slug,
   name,
   alertThreshold: threshold ? Number(threshold) : undefined,

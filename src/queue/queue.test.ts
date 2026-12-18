@@ -65,6 +65,9 @@ describe("joining", () => {
     expect(await queue.join("nobody")).toEqual({ kind: "business_not_found" });
   });
 
+  // PGlite has one connection, so this runs the joins one after another. It
+  // guards the numbering logic; the atomic upsert was also checked by hand
+  // with 30 concurrent joins against a real Postgres 16.
   it("never hands out the same Number twice when people join at the same moment", async () => {
     const results = await Promise.all(Array.from({ length: 10 }, () => join()));
     const numbers = results.map((r) => r.number).sort((a, b) => a - b);

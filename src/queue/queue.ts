@@ -30,6 +30,12 @@ export interface TicketView {
   peopleAhead: number;
 }
 
+export interface Business {
+  name: string;
+  slug: string;
+  timezone: string;
+}
+
 export interface NewBusiness {
   slug: string;
   name: string;
@@ -39,7 +45,7 @@ export interface NewBusiness {
 
 export interface Queue {
   createBusiness(business: NewBusiness): Promise<{ id: string; slug: string }>;
-  findBusiness(slug: string): Promise<{ name: string; slug: string; timezone: string } | null>;
+  findBusiness(slug: string): Promise<Business | null>;
   join(businessSlug: string): Promise<JoinResult>;
   getTicket(token: string): Promise<TicketView | null>;
 }
@@ -60,7 +66,7 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
     },
 
     async findBusiness(slug) {
-      const [row] = await db.query<{ name: string; slug: string; timezone: string }>(
+      const [row] = await db.query<Business>(
         `select name, slug, timezone from business where slug = $1`,
         [slug],
       );

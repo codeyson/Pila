@@ -3,8 +3,7 @@
 import { useEffect } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
-import { dayIn } from "@/queue/day";
-import { readRememberedTicket } from "@/app/t/[token]/remember";
+import { readTodaysTicket } from "@/lib/remembered-ticket";
 
 export function JoinButton() {
   const { pending } = useFormStatus();
@@ -19,10 +18,8 @@ export function JoinButton() {
 export function ResumeTicket({ slug, timezone }: { slug: string; timezone: string }) {
   const router = useRouter();
   useEffect(() => {
-    const remembered = readRememberedTicket(slug);
-    if (remembered && remembered.day === dayIn(timezone, new Date())) {
-      router.replace(`/t/${remembered.token}`);
-    }
+    const today = readTodaysTicket(slug, timezone);
+    if (today) router.replace(`/t/${today.token}`);
   }, [router, slug, timezone]);
   return null;
 }

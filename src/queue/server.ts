@@ -1,3 +1,4 @@
+import "server-only";
 import { getDb } from "@/db/postgres";
 import { createQueue, type Queue } from "./queue";
 
