@@ -18,6 +18,14 @@ export function rememberTicket(slug: string, ticket: RememberedTicket) {
   }
 }
 
+export function forgetTicket(slug: string) {
+  try {
+    localStorage.removeItem(storageKey(slug));
+  } catch {
+    // Nothing to forget.
+  }
+}
+
 export function readRememberedTicket(slug: string): RememberedTicket | null {
   try {
     const raw = localStorage.getItem(storageKey(slug));

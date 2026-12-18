@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { BookmarkIcon } from "@/components/icons";
+
 import { useEffect, useRef, useState, useTransition } from "react";
 import { customerText, type CustomerText, type Lang } from "@/i18n/customer";
 import type { TicketView } from "@/queue/queue";
@@ -129,6 +132,16 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
             </button>
           )}
         </div>
+      )}
+      {finished.has(ticket.status) ? (
+        <Link className="button" href={`/q/${encodeURIComponent(ticket.businessSlug)}`}>
+          {t.newNumber}
+        </Link>
+      ) : (
+        <p className="hint">
+          <BookmarkIcon />
+          {t.bookmarkHint}
+        </p>
       )}
     </>
   );

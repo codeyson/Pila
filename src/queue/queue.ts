@@ -169,7 +169,7 @@ export function alertMessage(number: number, peopleAhead: number, businessName: 
 
 /**
  * Finds waiting Tickets with a phone number that are now within the Alert
- * threshold and haven't had their SMS, up to the monthly cap, and marks them
+ * threshold (or next in line, for those who joined within it) and haven't had their SMS, up to the monthly cap, and marks them
  * sent in the same transaction. That marking is what guarantees one SMS per
  * Ticket, even when calls happen fast or a send is retried.
  */
@@ -196,11 +196,11 @@ async function claimDueSms(tx: Tx, queueDayId: string, now: Date): Promise<DueSm
 
   const due = await tx.query<{ id: string; number: number; phone: string; ahead: number }>(
     `with line as (
-       select id, number, phone, sms_sent_at,
+       select id, number, phone, sms_sent_at, alert_when_next,
               (row_number() over (order by ${LINE_ORDER}) - 1)::int as ahead
          from ticket where queue_day_id = $1 and status = 'waiting')
      select id, number, phone, ahead from line
-      where ahead <= $2 and phone is not null and sms_sent_at is null
+      where ahead <= (case when alert_when_next then 0 else $2 end) and phone is not null and sms_sent_at is null
       order by ahead limit $3`,
     [queueDayId, business.alert_threshold, room],
   );
@@ -318,19 +318,19 @@ export function createQueue({
         phone = normalizePhMobile(options.phone);
         if (!phone) return { kind: "invalid_phone" };
       }
-      const { result, due } = await db.transaction(async (tx) => {
+      return db.transaction(async (tx) => {
         const [business] = await tx.query<{ id: string; timezone: string }>(
           `select id, timezone from business where slug = $1`,
           [businessSlug],
         );
-        if (!business) return { result: { kind: "business_not_found" } as const, due: [] };
+        if (!business) return { kind: "business_not_found" } as const;
 
         const day = dayIn(business.timezone, clock.now());
         const [existing] = await tx.query<{ is_open: boolean }>(
           `select is_open from queue_day where business_id = $1 and day = $2`,
           [business.id, day],
         );
-        if (existing && !existing.is_open) return { result: { kind: "closed" } as const, due: [] };
+        if (existing && !existing.is_open) return { kind: "closed" } as const;
         // One atomic upsert both creates today's Queue day and claims the next
         // Number, so two people joining at once can't get the same Number.
         const [queueDay] = await tx.query<{ id: string; last_number: number }>(
@@ -341,18 +341,19 @@ export function createQueue({
           [business.id, day],
         );
 
+        // Joining never moves anyone else closer, so no SMS is due now. A
+        // Customer who joins already within the Alert threshold sees that on
+        // their screen; their one SMS waits until they're next instead.
         const token = newToken();
         await tx.query(
-          `insert into ticket (queue_day_id, number, token, phone, created_at) values ($1, $2, $3, $4, $5)`,
-          [queueDay.id, queueDay.last_number, token, phone, clock.now()],
+          `insert into ticket (queue_day_id, number, token, phone, created_at, alert_when_next)
+           select $1, $2, $3, $4, $5,
+                  (select count(*) from ticket where queue_day_id = $1 and status = 'waiting')
+                    <= (select alert_threshold from business where id = $6)`,
+          [queueDay.id, queueDay.last_number, token, phone, clock.now(), business.id],
         );
-        return {
-          result: { kind: "joined", number: queueDay.last_number, token, day } as const,
-          due: await claimDueSms(tx, queueDay.id, clock.now()),
-        };
+        return { kind: "joined", number: queueDay.last_number, token, day } as const;
       });
-      await send(due);
-      return result;
     },
 
     async callNext(businessSlug) {
