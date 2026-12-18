@@ -3,6 +3,8 @@ import type { Db } from "@/db/db";
 import type { Notifier, PushMessage, PushTarget } from "@/notify/notifier";
 import { dayIn } from "./day";
 import { normalizePhMobile } from "./phone";
+import { accessOn, type Access } from "./access";
+import { isValidSlug, slugInUse } from "./slug";
 
 /**
  * The Queue module holds every Queue rule (see CONTEXT.md). Pages and scripts
@@ -18,6 +20,8 @@ export interface Clock {
 export type JoinResult =
   | { kind: "joined"; number: number; token: string; day: string }
   | { kind: "closed" }
+  /** The Trial ended or payment is overdue, so the Queue can't run today (CONTEXT.md: Trial). */
+  | { kind: "locked" }
   | { kind: "invalid_phone" }
   | { kind: "business_not_found" };
 
@@ -63,6 +67,8 @@ export interface QueueStatus {
   waitingCount: number;
   /** Whether today's Queue accepts new joins. */
   isOpen: boolean;
+  /** True when the Trial ended or payment is overdue: the Queue can't open today. */
+  locked: boolean;
 }
 
 export interface OwnerStats {
@@ -70,6 +76,18 @@ export interface OwnerStats {
   smsThisMonth: number;
   smsMonthlyCap: number;
   alertThreshold: number;
+  /** Whether the Pila team has turned SMS on for this Business. */
+  approved: boolean;
+  /** Trial and payment status today. */
+  access: Access;
+  /** The Get started checklist, or null once it's done (or for Businesses made by hand). */
+  checklist: GetStartedChecklist | null;
+}
+
+export interface GetStartedChecklist {
+  staffPinSet: boolean;
+  posterOpened: boolean;
+  triedJoining: boolean;
 }
 
 export interface Business {
@@ -86,8 +104,15 @@ export interface NewBusiness {
 }
 
 export interface Queue {
+  /** A Business made by hand by the Pila team: Approved, with no Trial. New Businesses normally come from Signup. */
   createBusiness(business: NewBusiness): Promise<{ id: string; slug: string }>;
+  /** Finds a Business by its Slug or an old one. The result has the current Slug, so pages can redirect. */
   findBusiness(slug: string): Promise<Business | null>;
+  /** The Owner renames the Slug. The old one keeps leading here and stays reserved. */
+  renameSlug(
+    currentSlug: string,
+    newSlug: string,
+  ): Promise<{ kind: "ok"; slug: string } | { kind: "invalid" } | { kind: "taken" } | { kind: "business_not_found" }>;
   /** Gives the Customer a Ticket. A phone number (optional) gets them the one SMS alert. */
   join(businessSlug: string, options?: { phone?: string }): Promise<JoinResult>;
   getTicket(token: string): Promise<TicketView | null>;
@@ -101,12 +126,14 @@ export interface Queue {
   markServed(businessSlug: string): Promise<ServeResult>;
   /** Reverses the last Call next. */
   undoLastCall(businessSlug: string): Promise<UndoResult>;
-  /** Opens or closes today's Queue for new joins. Tomorrow starts open. */
-  setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "business_not_found" }>;
+  /** Opens or closes today's Queue for new joins. Tomorrow starts open. A locked Queue can't open. */
+  setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "locked" } | { kind: "business_not_found" }>;
   smsSentThisMonth(businessSlug: string): Promise<number>;
   /** Owner setting: how many people ahead triggers the SMS (0 to 20). */
   setAlertThreshold(businessSlug: string, threshold: number): Promise<{ kind: "ok" | "invalid" | "business_not_found" }>;
   getOwnerStats(businessSlug: string): Promise<OwnerStats | null>;
+  /** The Owner opened the Join QR poster page (a Get started step). */
+  markPosterOpened(businessSlug: string): Promise<void>;
   /** The Customer leaves the line themselves (only while waiting or skipped). */
   leave(token: string): Promise<{ kind: "left" } | { kind: "cannot_leave" } | { kind: "not_found" }>;
   /** Saves the browser's push subscription for a Ticket. False if the Ticket doesn't exist. */
@@ -147,6 +174,18 @@ async function lockToday(tx: Tx, businessSlug: string, now: Date) {
  */
 const LINE_ORDER = "returned_at nulls last, number";
 
+/** Columns that say whether a Business may run its Queue (see access.ts). */
+const ACCESS_COLUMNS = `to_char(trial_ends_on, 'YYYY-MM-DD') as trial_ends_on, to_char(paid_until, 'YYYY-MM-DD') as paid_until`;
+
+function accessToday(
+  business: { timezone: string; trial_ends_on: string | null; paid_until: string | null },
+  now: Date,
+): Access {
+  return accessOn({ trialEndsOn: business.trial_ends_on, paidUntil: business.paid_until }, dayIn(business.timezone, now));
+}
+
+type AccessRow = { trial_ends_on: string | null; paid_until: string | null };
+
 /** Records what the latest Call next changed, so Undo can reverse exactly that. */
 async function rememberForUndo(tx: Tx, queueDayId: string, called: string | null, served: string | null) {
   await tx.query(
@@ -180,11 +219,14 @@ async function claimDueSms(tx: Tx, queueDayId: string, now: Date): Promise<DueSm
     alert_threshold: number;
     sms_monthly_cap: number;
     timezone: string;
+    approved: boolean;
   }>(
-    `select b.id, b.name, b.alert_threshold, b.sms_monthly_cap, b.timezone
+    `select b.id, b.name, b.alert_threshold, b.sms_monthly_cap, b.timezone, b.approved
        from queue_day q join business b on b.id = q.business_id where q.id = $1`,
     [queueDayId],
   );
+  // Only Approved Businesses send SMS, so spam signups cost nothing (CONTEXT.md: Approved).
+  if (!business.approved) return [];
   const [{ sent }] = await tx.query<{ sent: number }>(
     `select count(*)::int as sent from ticket t join queue_day q on q.id = t.queue_day_id
       where q.business_id = $1 and t.sms_sent_at is not null
@@ -297,8 +339,8 @@ export function createQueue({
   return {
     async createBusiness({ slug, name, alertThreshold = 3, timezone = "Asia/Manila" }) {
       const [row] = await db.query<{ id: string; slug: string }>(
-        `insert into business (slug, name, alert_threshold, timezone)
-         values ($1, $2, $3, $4) returning id, slug`,
+        `insert into business (slug, name, alert_threshold, timezone, approved)
+         values ($1, $2, $3, $4, true) returning id, slug`,
         [slug, name, alertThreshold, timezone],
       );
       return row;
@@ -306,10 +348,30 @@ export function createQueue({
 
     async findBusiness(slug) {
       const [row] = await db.query<Business>(
-        `select name, slug, timezone from business where slug = $1`,
+        `select name, slug, timezone from business
+          where slug = $1 or id = (select business_id from slug_alias where slug = $1)
+          order by (slug = $1) desc limit 1`,
         [slug],
       );
       return row ?? null;
+    },
+
+    async renameSlug(currentSlug, requested) {
+      const newSlug = requested.trim().toLowerCase();
+      if (!isValidSlug(newSlug)) return { kind: "invalid" };
+      return db.transaction(async (tx) => {
+        const [business] = await tx.query<{ id: string }>(`select id from business where slug = $1 for update`, [
+          currentSlug,
+        ]);
+        if (!business) return { kind: "business_not_found" } as const;
+        if (newSlug === currentSlug) return { kind: "ok", slug: newSlug } as const;
+        // Its own old Slugs are free to take back; everyone else's are reserved.
+        if (await slugInUse(tx, newSlug, business.id)) return { kind: "taken" } as const;
+        await tx.query(`delete from slug_alias where slug = $1`, [newSlug]);
+        await tx.query(`insert into slug_alias (slug, business_id) values ($1, $2)`, [currentSlug, business.id]);
+        await tx.query(`update business set slug = $2 where id = $1`, [business.id, newSlug]);
+        return { kind: "ok", slug: newSlug } as const;
+      });
     },
 
     async join(businessSlug, options = {}) {
@@ -319,11 +381,12 @@ export function createQueue({
         if (!phone) return { kind: "invalid_phone" };
       }
       return db.transaction(async (tx) => {
-        const [business] = await tx.query<{ id: string; timezone: string }>(
-          `select id, timezone from business where slug = $1`,
+        const [business] = await tx.query<{ id: string; timezone: string } & AccessRow>(
+          `select id, timezone, ${ACCESS_COLUMNS} from business where slug = $1`,
           [businessSlug],
         );
         if (!business) return { kind: "business_not_found" } as const;
+        if (accessToday(business, clock.now()).state === "locked") return { kind: "locked" } as const;
 
         const day = dayIn(business.timezone, clock.now());
         const [existing] = await tx.query<{ is_open: boolean }>(
@@ -469,11 +532,12 @@ export function createQueue({
     },
 
     async setOpen(businessSlug, open) {
-      const [business] = await db.query<{ id: string; timezone: string }>(
-        `select id, timezone from business where slug = $1`,
+      const [business] = await db.query<{ id: string; timezone: string } & AccessRow>(
+        `select id, timezone, ${ACCESS_COLUMNS} from business where slug = $1`,
         [businessSlug],
       );
       if (!business) return { kind: "business_not_found" };
+      if (open && accessToday(business, clock.now()).state === "locked") return { kind: "locked" };
       await db.query(
         `insert into queue_day (business_id, day, is_open) values ($1, $2, $3)
          on conflict (business_id, day) do update set is_open = excluded.is_open`,
@@ -525,7 +589,21 @@ export function createQueue({
         timezone: string;
         alert_threshold: number;
         sms_monthly_cap: number;
-      }>(`select id, timezone, alert_threshold, sms_monthly_cap from business where slug = $1`, [businessSlug]);
+        approved: boolean;
+        signed_up: boolean;
+        staff_pin_set: boolean;
+        poster_opened: boolean;
+        tried_joining: boolean;
+      } & AccessRow>(
+        `select b.id, b.timezone, b.alert_threshold, b.sms_monthly_cap, b.approved, ${ACCESS_COLUMNS},
+                b.signed_up_at is not null as signed_up,
+                b.staff_pin_hash is not null as staff_pin_set,
+                b.poster_opened_at is not null as poster_opened,
+                exists (select 1 from queue_day q join ticket t on t.queue_day_id = q.id where q.business_id = b.id)
+                  as tried_joining
+           from business b where b.slug = $1`,
+        [businessSlug],
+      );
       if (!business) return null;
       const [served] = await db.query<{ count: number }>(
         `select count(t.id)::int as count from queue_day q join ticket t on t.queue_day_id = q.id
@@ -537,7 +615,24 @@ export function createQueue({
         smsThisMonth: await this.smsSentThisMonth(businessSlug),
         smsMonthlyCap: business.sms_monthly_cap,
         alertThreshold: business.alert_threshold,
+        approved: business.approved,
+        access: accessToday(business, clock.now()),
+        checklist:
+          business.signed_up && !(business.staff_pin_set && business.poster_opened && business.tried_joining)
+            ? {
+                staffPinSet: business.staff_pin_set,
+                posterOpened: business.poster_opened,
+                triedJoining: business.tried_joining,
+              }
+            : null,
       };
+    },
+
+    async markPosterOpened(businessSlug) {
+      await db.query(
+        `update business set poster_opened_at = $2 where slug = $1 and poster_opened_at is null`,
+        [businessSlug, clock.now()],
+      );
     },
 
     async smsSentThisMonth(businessSlug) {
@@ -576,11 +671,12 @@ export function createQueue({
     },
 
     async getQueueStatus(businessSlug) {
-      const [business] = await db.query<{ id: string; name: string; timezone: string }>(
-        `select id, name, timezone from business where slug = $1`,
+      const [business] = await db.query<{ id: string; name: string; timezone: string } & AccessRow>(
+        `select id, name, timezone, ${ACCESS_COLUMNS} from business where slug = $1`,
         [businessSlug],
       );
       if (!business) return null;
+      const locked = accessToday(business, clock.now()).state === "locked";
       const [row] = await db.query<{ now_serving: number | null; waiting_count: number; is_open: boolean }>(
         `select max(t.number) filter (where t.status = 'called') as now_serving,
                 count(t.id) filter (where t.status = 'waiting')::int as waiting_count,
@@ -594,7 +690,8 @@ export function createQueue({
         businessName: business.name,
         nowServing: row?.now_serving ?? null,
         waitingCount: row?.waiting_count ?? 0,
-        isOpen: row?.is_open ?? true,
+        isOpen: !locked && (row?.is_open ?? true),
+        locked,
       };
     },
 

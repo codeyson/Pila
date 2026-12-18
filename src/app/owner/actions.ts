@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getQueue } from "@/queue/server";
 import { getStaff } from "@/staff/server";
 import { currentOwnerBusiness, getOwners, OWNER_COOKIE } from "@/owner/server";
+import { setOwnerCookie } from "@/lib/owner-cookie";
 
 /** `value` echoes what was typed, because React resets the form after each submit. */
 export type FormState = { error: string | null; ok: string | null; value?: string };
@@ -16,13 +17,7 @@ export async function signInOwner(_prev: FormState, formData: FormData): Promise
     return { error: "Too many wrong tries. Wait 15 minutes, then try again.", ok: null, value: email };
   }
   if (session.kind === "wrong") return { error: "That email and password don't match.", ok: null, value: email };
-  (await cookies()).set(OWNER_COOKIE, session.token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  await setOwnerCookie(session.token);
   redirect(`/owner/${encodeURIComponent(session.businessSlug)}`);
 }
 
@@ -45,6 +40,23 @@ export async function updateAlertThreshold(slug: string, _prev: FormState, formD
   return result.kind === "ok"
     ? { error: null, ok: "Saved. New alerts use this number.", value }
     : { error: "Choose a whole number from 0 to 20.", ok: null, value };
+}
+
+export async function renameSlug(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireOwner(slug);
+  const value = String(formData.get("slug") ?? "");
+  const result = await getQueue().renameSlug(slug, value);
+  switch (result.kind) {
+    case "invalid":
+      return { error: "Use 3 to 40 lowercase letters, numbers and dashes, like juans-barbershop.", ok: null, value };
+    case "taken":
+      return { error: "Another shop uses that link. Try a different one.", ok: null, value };
+    case "business_not_found":
+      redirect("/owner");
+    case "ok":
+      if (result.slug === slug) return { error: null, ok: "That's already your link.", value };
+      redirect(`/owner/${encodeURIComponent(result.slug)}?renamed=1`);
+  }
 }
 
 export async function updateStaffPin(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {

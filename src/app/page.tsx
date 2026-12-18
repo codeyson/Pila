@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/icons";
+import { PRICE_LINE } from "@/lib/pricing";
 
 export default function Home() {
   return (
@@ -13,10 +14,16 @@ export default function Home() {
       <section className="panel stack" aria-labelledby="for-shops">
         <h2 id="for-shops" className="panel-title">For shops</h2>
         <p className="lead">
-          Sign in to see today&apos;s line, print your QR poster, and open the Staff screen, the TV display and the
-          customer page.
+          Give your customers a number by QR code and text them when it&apos;s almost their turn. Any shop can start
+          in 2 minutes.
         </p>
-        <Link className="button" href="/owner">
+        <p className="price">
+          <strong>Free for 14 days</strong>, then {PRICE_LINE}.
+        </p>
+        <Link className="button" href="/signup">
+          Start free 14-day trial
+        </Link>
+        <Link className="button button-secondary" href="/owner">
           Owner sign in
         </Link>
       </section>

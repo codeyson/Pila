@@ -3,6 +3,7 @@ import { createTestDb } from "@/db/pglite";
 import type { Db } from "@/db/db";
 import { createFakeNotifier } from "@/notify/notifier";
 import { createQueue, type Queue } from "./queue";
+import { createOwners } from "@/owner/owner";
 
 let db: Db;
 let notifier: ReturnType<typeof createFakeNotifier>;
@@ -157,11 +158,38 @@ describe("Owner settings and stats", () => {
     await queue.callNext(slug);
     await queue.callNext(slug);
     await queue.callNext(slug); // #1 and #2 served, #3 called, #4 texted
-    expect(await queue.getOwnerStats(slug)).toEqual({
+    expect(await queue.getOwnerStats(slug)).toMatchObject({
       servedToday: 2,
       smsThisMonth: 1,
       smsMonthlyCap: 300,
       alertThreshold: 2,
     });
+  });
+});
+
+describe("SMS and approval", () => {
+  async function signUpUnapproved() {
+    const owners = createOwners({ db, now: () => now });
+    const result = await owners.signUp({
+      businessName: "Juan's Barbershop",
+      email: "juan@example.com",
+      password: "gupit gupit 123",
+      mobile: "09171234567",
+      slug: "juans",
+    });
+    if (result.kind !== "ok") throw new Error(result.kind);
+  }
+
+  it("sends no SMS for a Business that signed up and isn't Approved yet", async () => {
+    await signUpUnapproved();
+    await queue.join("juans");
+    await queue.join("juans", { phone: "0917 123 4567" });
+    await queue.callNext("juans"); // #2 is next
+    expect(notifier.sent).toEqual([]);
+    expect((await queue.getOwnerStats("juans"))?.approved).toBe(false);
+  });
+
+  it("treats Businesses made by hand as Approved", async () => {
+    expect((await queue.getOwnerStats(slug))?.approved).toBe(true);
   });
 });

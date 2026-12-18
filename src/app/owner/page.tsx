@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { Brand } from "@/components/icons";
@@ -24,6 +25,9 @@ async function OwnerSignIn() {
       <h1 className="business">Owner sign in</h1>
       <p className="lead">Manage your shop&apos;s line: alerts, the Staff PIN, and your QR code.</p>
       <SignInForm action={signInOwner} />
+      <p className="hint">
+        New to Pila? <Link href="/signup">Start a free 14-day trial</Link>
+      </p>
     </>
   );
 }

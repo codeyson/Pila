@@ -210,6 +210,7 @@ describe("the Queue status (for the Staff screen)", () => {
       nowServing: 1,
       waitingCount: 2,
       isOpen: true,
+      locked: false,
     });
   });
 
@@ -221,6 +222,7 @@ describe("the Queue status (for the Staff screen)", () => {
       nowServing: null,
       waitingCount: 0,
       isOpen: true,
+      locked: false,
     });
   });
 

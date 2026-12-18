@@ -4,8 +4,16 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 
 ## Glossary
 
-- **Business**: A shop that runs a queue on Pila, such as a clinic or barbershop. For now, the Pila team creates each business by hand. There's no self-signup.
-- **Owner**: The one login for a Business (email and password, set by the Pila team). The Owner page (`/owner`) sets the Alert threshold and Staff PIN, prints the Join QR poster, and shows today's served count and this month's SMS. The Owner can share a **Staff link** (protected by a PIN) with workers.
+- **Business**: A shop that runs a queue on Pila, such as a clinic or barbershop. An Owner creates it through **Signup** (business name, email, password, mobile number). One email owns exactly one Business; a second branch signs up with another email.
+- **Signup**: How a new Business joins Pila on its own, in about 2 minutes, without the Pila team. The Queue works right away, but SMS stays off until the Business is **Approved**.
+- **Approved**: A Business whose SMS the Pila team has turned on. Until then its Customers get push notifications only, so spam signups cost nothing.
+- **Slug**: The Business's name in its links, such as `juans-barbershop` in the Join QR. Pila suggests it from the business name and the Owner can edit it. Changing it means printing a new Join QR poster. Old Slugs keep working and lead to the new one, forever, and nobody else can take them, so an old poster on the wall never breaks.
+- **Trial**: The first 14 days after Signup, free. When it ends unpaid, the Business is **Trial ended**: its Queue can't open until it pays. A lock never closes a running Queue; it applies from the next Queue day, and the Owner is warned 3 days ahead.
+- **Paid until**: The date a Business has paid up to. The Pila team marks a GCash payment by hand, which adds 30 days. A paying Business gets 3 days of grace after Paid until before the same lock applies. Businesses the Pila team made by hand before Signup count as Approved and paid.
+- **Admin page**: The Pila team's own page, behind a separate admin password. It lists every Business with its Trial and payment status, and is where the team Approves Businesses and marks payments.
+- **Get started checklist**: What a new Owner sees on the Owner page: set a Staff PIN, print the Join QR poster, join your own Queue once to try it. It disappears when all three are done.
+- **Pila team**: The people who run Pila itself (the founder). They approve Businesses, mark payments, reset forgotten Owner passwords and delete a Business on the Owner's request, all by hand. Signups aren't verified by email or SMS; the Pila team checks a Business when it Approves it.
+- **Owner**: The one login for a Business (email and password, chosen at Signup). The Owner page (`/owner`) sets the Alert threshold and Staff PIN, prints the Join QR poster, and shows today's served count and this month's SMS. The Owner can share a **Staff link** (protected by a PIN) with workers.
 - **Staff session**: A Staff phone signed in with the Staff PIN (a cookie). Changing the PIN signs out every Staff session.
 - **Staff**: Anyone with the Staff link. They run the Queue from the **Staff screen**.
 - **Queue**: The single line of a Business. One Queue per Business for now. It is either **open** (accepting joins) or **closed**.
@@ -36,9 +44,9 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 
 ## Business model (pilot)
 
-- Price: about ₱300 to ₱500 per month, including about 300 SMS. The first 2 weeks are free.
+- Price: ₱399 per month, including 300 SMS. The first 14 days are free (the Trial). The home page offers "Start free 14-day trial".
 - Payment: manual GCash every month, with a handwritten or self-made receipt.
-- Goal: one paid pilot with a local business the founder knows, by the end of the semester.
+- Goal: one paid pilot with a local business the founder knows, by the end of the semester. Self-signup ("any business can join in 2 minutes") is built now as a selling point.
 
 ## Decisions
 
