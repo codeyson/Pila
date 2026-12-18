@@ -1,0 +1,33 @@
+{
+  "name": "pila",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:migrate": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/migrate.mts",
+    "create-business": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/create-business.mts"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "postgres": "^4.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -15,3 +15,9 @@ Default five labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for
 ### Domain docs
 
 Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Working in this repo
+
+- Next.js rules for agents live in `AGENTS.md` (managed by Next.js, keep it).
+- All Queue rules go through the Queue module (`src/queue/queue.ts`); test them there with `npm test`. Pages stay thin.
+- Schema changes are new files in `supabase/migrations/`.
