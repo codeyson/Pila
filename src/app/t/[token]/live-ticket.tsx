@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { TicketView } from "@/queue/queue";
 import { usePoll } from "@/lib/use-poll";
 import { returnToQueue } from "./actions";
+import { NotifyButton } from "./notify-button";
 
 /** One contextual sentence for the Ticket's state; also what screen readers announce. */
 function statusMessage(ticket: TicketView): string {
@@ -96,6 +97,7 @@ export function LiveTicket({ token, initial }: { token: string; initial: TicketV
           </div>
         </div>
       )}
+      {ticket.status === "waiting" && <NotifyButton token={token} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Db } from "@/db/db";
-import type { Notifier } from "@/notify/notifier";
+import type { Notifier, PushMessage, PushTarget } from "@/notify/notifier";
 import { dayIn } from "./day";
 import { normalizePhMobile } from "./phone";
 
@@ -97,6 +97,8 @@ export interface Queue {
   /** Opens or closes today's Queue for new joins. Tomorrow starts open. */
   setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "business_not_found" }>;
   smsSentThisMonth(businessSlug: string): Promise<number>;
+  /** Saves the browser's push subscription for a Ticket. False if the Ticket doesn't exist. */
+  savePushSubscription(token: string, subscription: PushTarget): Promise<boolean>;
   /** Expires Tickets left unfinished from earlier days and deletes their phone numbers. Returns how many expired. */
   expireLeftoverTickets(): Promise<number>;
 }
@@ -181,11 +183,63 @@ async function claimDueSms(tx: Tx, queueDayId: string, now: Date): Promise<DueSm
   return due.map((d) => ({ to: d.phone, message: alertMessage(d.number, d.ahead, business.name) }));
 }
 
+interface DuePush {
+  ticketId: string;
+  target: PushTarget;
+  message: PushMessage;
+}
+
+/** After a Call next: the called Customer hears it's their turn; everyone waiting hears their new place. */
+async function pushesAfterCall(tx: Tx, queueDayId: string): Promise<DuePush[]> {
+  const rows = await tx.query<{
+    id: string;
+    number: number;
+    token: string;
+    status: TicketStatus;
+    push_subscription: PushTarget;
+    ahead: number | null;
+    now_serving: number | null;
+    business_name: string;
+  }>(
+    `with line as (
+       select id, (row_number() over (order by returned_at nulls last, number) - 1)::int as ahead
+         from ticket where queue_day_id = $1 and status = 'waiting')
+     select t.id, t.number, t.token, t.status, t.push_subscription, line.ahead,
+            (select max(number) from ticket where queue_day_id = $1 and status = 'called') as now_serving,
+            b.name as business_name
+       from ticket t
+       join queue_day q on q.id = t.queue_day_id
+       join business b on b.id = q.business_id
+       left join line on line.id = t.id
+      where t.queue_day_id = $1 and t.push_subscription is not null and t.status in ('waiting', 'called')`,
+    [queueDayId],
+  );
+  return rows.map((r) => ({
+    ticketId: r.id,
+    target: r.push_subscription,
+    message:
+      r.status === "called"
+        ? {
+            title: `It's your turn! (#${r.number})`,
+            body: `Please go to the counter at ${r.business_name}.`,
+            url: `/t/${r.token}`,
+          }
+        : {
+            title: `Now serving #${r.now_serving}`,
+            body:
+              r.ahead === 0
+                ? `You're #${r.number}. You're next!`
+                : `You're #${r.number}. ${r.ahead} ${r.ahead === 1 ? "person" : "people"} ahead of you.`,
+            url: `/t/${r.token}`,
+          },
+  }));
+}
+
 function newToken(): string {
   return randomBytes(18).toString("base64url");
 }
 
-const silentNotifier: Notifier = { async sms() {} };
+const silentNotifier: Notifier = { async sms() {}, async push() { return "sent"; } };
 
 export function createQueue({
   db,
@@ -197,12 +251,21 @@ export function createQueue({
   notifier?: Notifier;
 }): Queue {
   /** Sends after the transaction commits; a failed send is logged, never retried. */
-  async function send(due: DueSms[]) {
-    await Promise.all(
-      due.map((sms) =>
+  async function send(due: DueSms[], pushes: DuePush[] = []) {
+    await Promise.all([
+      ...due.map((sms) =>
         notifier.sms(sms.to, sms.message).catch((error) => console.error("SMS failed", error)),
       ),
-    );
+      ...pushes.map(async (p) => {
+        const outcome = await notifier.push(p.target, p.message).catch((error) => {
+          console.error("Push failed", error);
+          return "sent" as const;
+        });
+        if (outcome === "gone") {
+          await db.query(`update ticket set push_subscription = null where id = $1`, [p.ticketId]);
+        }
+      }),
+    ]);
   }
 
   return {
@@ -267,11 +330,11 @@ export function createQueue({
     },
 
     async callNext(businessSlug) {
-      const { result, due } = await db.transaction(async (tx) => {
+      const { result, due, pushes } = await db.transaction(async (tx) => {
         const now = clock.now();
         const today = await lockToday(tx, businessSlug, now);
-        if (!today) return { result: { kind: "business_not_found" } as const, due: [] };
-        if (!today.queueDayId) return { result: { kind: "empty" } as const, due: [] };
+        if (!today) return { result: { kind: "business_not_found" } as const, due: [], pushes: [] };
+        if (!today.queueDayId) return { result: { kind: "empty" } as const, due: [], pushes: [] };
 
         await tx.query(
           `update ticket set status = 'served', served_at = $2 where queue_day_id = $1 and status = 'called'`,
@@ -289,9 +352,10 @@ export function createQueue({
         return {
           result: called ? ({ kind: "called", number: called.number } as const) : ({ kind: "empty" } as const),
           due: await claimDueSms(tx, today.queueDayId, now),
+          pushes: called ? await pushesAfterCall(tx, today.queueDayId) : [],
         };
       });
-      await send(due);
+      await send(due, pushes);
       return result;
     },
 
@@ -389,6 +453,14 @@ export function createQueue({
         [business.id, dayIn(business.timezone, clock.now()), open],
       );
       return { kind: "ok" };
+    },
+
+    async savePushSubscription(token, subscription) {
+      const rows = await db.query(
+        `update ticket set push_subscription = $2::jsonb where token = $1 returning id`,
+        [token, JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys })],
+      );
+      return rows.length > 0;
     },
 
     async smsSentThisMonth(businessSlug) {
