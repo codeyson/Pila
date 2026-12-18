@@ -23,7 +23,7 @@ export async function signInStaff(slug: string, _prev: SignInState, formData: Fo
 }
 
 export type StaffOutcome = { status: QueueStatus; message: string };
-export type StaffActionKind = "callNext" | "skip" | "markServed" | "undo";
+export type StaffActionKind = "callNext" | "skip" | "markServed" | "undo" | "close" | "open";
 
 async function describe(slug: string, kind: StaffActionKind): Promise<string> {
   const queue = getQueue();
@@ -42,6 +42,12 @@ async function describe(slug: string, kind: StaffActionKind): Promise<string> {
       const r = await queue.markServed(slug);
       return r.kind === "served" ? `Number ${r.number} served.` : "Nobody is being called right now.";
     }
+    case "close":
+      await queue.setOpen(slug, false);
+      return "The line is closed. New customers can't join; people already in line can still be called.";
+    case "open":
+      await queue.setOpen(slug, true);
+      return "The line is open. Customers can join again.";
     case "undo": {
       const r = await queue.undoLastCall(slug);
       if (r.kind !== "undone") return "Nothing to undo.";

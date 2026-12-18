@@ -19,8 +19,24 @@ export default function JoinPage({ params }: PageProps<"/q/[slug]">) {
 async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
   const { slug } = await params;
   await io(); // Queue reads use the current time, so render per request.
-  const business = await getQueue().findBusiness(slug);
+  const queue = getQueue();
+  const business = await queue.findBusiness(slug);
   if (!business) notFound();
+  const status = await queue.getQueueStatus(slug);
+
+  if (status && !status.isOpen) {
+    return (
+      <>
+        <ResumeTicket slug={business.slug} timezone={business.timezone} />
+        <Brand />
+        <h1 className="business">{business.name}</h1>
+        <section className="card" data-tone="done">
+          <p className="status">The line is closed for today.</p>
+        </section>
+        <p className="lead">Please come back tomorrow, or ask the staff if they can still take you.</p>
+      </>
+    );
+  }
 
   return (
     <>

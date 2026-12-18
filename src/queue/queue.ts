@@ -15,6 +15,7 @@ export interface Clock {
 
 export type JoinResult =
   | { kind: "joined"; number: number; token: string; day: string }
+  | { kind: "closed" }
   | { kind: "business_not_found" };
 
 export interface TicketView {
@@ -57,6 +58,8 @@ export interface QueueStatus {
   /** The Number currently called, or null if nobody is being served. */
   nowServing: number | null;
   waitingCount: number;
+  /** Whether today's Queue accepts new joins. */
+  isOpen: boolean;
 }
 
 export interface Business {
@@ -87,6 +90,10 @@ export interface Queue {
   markServed(businessSlug: string): Promise<ServeResult>;
   /** Reverses the last Call next. */
   undoLastCall(businessSlug: string): Promise<UndoResult>;
+  /** Opens or closes today's Queue for new joins. Tomorrow starts open. */
+  setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "business_not_found" }>;
+  /** Expires Tickets left unfinished from earlier days. Returns how many. */
+  expireLeftoverTickets(): Promise<number>;
 }
 
 type Tx = Db;
@@ -147,6 +154,11 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
         if (!business) return { kind: "business_not_found" } as const;
 
         const day = dayIn(business.timezone, clock.now());
+        const [existing] = await tx.query<{ is_open: boolean }>(
+          `select is_open from queue_day where business_id = $1 and day = $2`,
+          [business.id, day],
+        );
+        if (existing && !existing.is_open) return { kind: "closed" } as const;
         // One atomic upsert both creates today's Queue day and claims the next
         // Number, so two people joining at once can't get the same Number.
         const [queueDay] = await tx.query<{ id: string; last_number: number }>(
@@ -272,15 +284,43 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
       });
     },
 
+    async setOpen(businessSlug, open) {
+      const [business] = await db.query<{ id: string; timezone: string }>(
+        `select id, timezone from business where slug = $1`,
+        [businessSlug],
+      );
+      if (!business) return { kind: "business_not_found" };
+      await db.query(
+        `insert into queue_day (business_id, day, is_open) values ($1, $2, $3)
+         on conflict (business_id, day) do update set is_open = excluded.is_open`,
+        [business.id, dayIn(business.timezone, clock.now()), open],
+      );
+      return { kind: "ok" };
+    },
+
+    async expireLeftoverTickets() {
+      const rows = await db.query(
+        `update ticket t set status = 'expired'
+           from queue_day q, business b
+          where t.queue_day_id = q.id and q.business_id = b.id
+            and t.status in ('waiting', 'called', 'skipped')
+            and q.day < ($1::timestamptz at time zone b.timezone)::date
+          returning t.id`,
+        [clock.now()],
+      );
+      return rows.length;
+    },
+
     async getQueueStatus(businessSlug) {
       const [business] = await db.query<{ id: string; name: string; timezone: string }>(
         `select id, name, timezone from business where slug = $1`,
         [businessSlug],
       );
       if (!business) return null;
-      const [row] = await db.query<{ now_serving: number | null; waiting_count: number }>(
+      const [row] = await db.query<{ now_serving: number | null; waiting_count: number; is_open: boolean }>(
         `select max(t.number) filter (where t.status = 'called') as now_serving,
-                count(t.id) filter (where t.status = 'waiting')::int as waiting_count
+                count(t.id) filter (where t.status = 'waiting')::int as waiting_count,
+                bool_and(q.is_open) as is_open
            from queue_day q
            left join ticket t on t.queue_day_id = q.id
           where q.business_id = $1 and q.day = $2`,
@@ -290,6 +330,7 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
         businessName: business.name,
         nowServing: row?.now_serving ?? null,
         waitingCount: row?.waiting_count ?? 0,
+        isOpen: row?.is_open ?? true,
       };
     },
 
@@ -306,7 +347,12 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
         people_ahead: number;
       }>(
         `select t.number,
-                case when t.status = 'skipped' and t.skipped_at <= $2 then 'expired' else t.status end as status,
+                case
+                  when t.status in ('waiting', 'called', 'skipped')
+                       and q.day < ($3::timestamptz at time zone b.timezone)::date then 'expired'
+                  when t.status = 'skipped' and t.skipped_at <= $2 then 'expired'
+                  else t.status
+                end as status,
                 t.skipped_at,
                 b.name as business_name, b.slug as business_slug,
                 to_char(q.day, 'YYYY-MM-DD') as day,
@@ -325,7 +371,7 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
            join queue_day q on q.id = t.queue_day_id
            join business b on b.id = q.business_id
           where t.token = $1`,
-        [token, new Date(now.getTime() - GRACE_PERIOD_MS)],
+        [token, new Date(now.getTime() - GRACE_PERIOD_MS), now],
       );
       if (!row) return null;
       return {

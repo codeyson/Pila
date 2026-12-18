@@ -101,6 +101,19 @@ export function StaffScreen({
       <p className="status" role="status" aria-atomic="true">
         {message}
       </p>
+      <div className="open-toggle">
+        <span className={status.isOpen ? "badge badge-open" : "badge badge-closed"}>
+          {status.isOpen ? "Line open" : "Line closed"}
+        </span>
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={() => run(status.isOpen ? "close" : "open")}
+          disabled={pending}
+        >
+          {status.isOpen ? "Close the line" : "Open the line"}
+        </button>
+      </div>
     </>
   );
 }

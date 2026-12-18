@@ -206,6 +206,7 @@ describe("the Queue status (for the Staff screen)", () => {
       businessName: "Kuya's Barbershop",
       nowServing: 1,
       waitingCount: 2,
+      isOpen: true,
     });
   });
 
@@ -216,6 +217,7 @@ describe("the Queue status (for the Staff screen)", () => {
       businessName: "Kuya's Barbershop",
       nowServing: null,
       waitingCount: 0,
+      isOpen: true,
     });
   });
 
@@ -306,5 +308,70 @@ describe("Skip, grace period, mark served and undo", () => {
   it("has nothing to undo before anyone is called", async () => {
     await join();
     expect(await queue.undoLastCall(slug)).toEqual({ kind: "nothing_to_undo" });
+  });
+});
+
+describe("Opening and closing the Queue", () => {
+  const slug = "kuya-barbers";
+
+  it("refuses new joins once Staff close the Queue", async () => {
+    await join();
+    await queue.setOpen(slug, false);
+    expect(await queue.join(slug)).toEqual({ kind: "closed" });
+    expect((await queue.getQueueStatus(slug))?.isOpen).toBe(false);
+  });
+
+  it("can be closed before anyone joins, and reopened", async () => {
+    await queue.setOpen(slug, false);
+    expect(await queue.join(slug)).toEqual({ kind: "closed" });
+    await queue.setOpen(slug, true);
+    expect((await join()).number).toBe(1);
+    expect((await queue.getQueueStatus(slug))?.isOpen).toBe(true);
+  });
+
+  it("keeps serving people already in line after closing", async () => {
+    await join();
+    await queue.setOpen(slug, false);
+    expect(await queue.callNext(slug)).toEqual({ kind: "called", number: 1 });
+  });
+
+  it("opens again by itself the next day", async () => {
+    await queue.setOpen(slug, false);
+    clock.set("2027-01-11T01:00:00Z");
+    expect((await join()).number).toBe(1);
+  });
+
+  it("refuses to change an unknown Business", async () => {
+    expect(await queue.setOpen("nobody", false)).toEqual({ kind: "business_not_found" });
+  });
+});
+
+describe("the midnight reset", () => {
+  it("shows yesterday's unfinished Tickets as expired right after midnight", async () => {
+    const waiting = await join();
+    const called = await join();
+    await join();
+    await queue.callNext("kuya-barbers"); // #1 called
+    clock.set("2027-01-10T16:00:00Z"); // 12:00 AM Manila
+    expect((await queue.getTicket(waiting.token))?.status).toBe("expired");
+    expect((await queue.getTicket(called.token))?.status).toBe("expired");
+  });
+
+  it("expires yesterday's unfinished Tickets in the database, and leaves served ones", async () => {
+    await join();
+    const served = await join();
+    await join();
+    await queue.callNext("kuya-barbers");
+    await queue.callNext("kuya-barbers"); // #1 served, #2 called
+    await queue.markServed("kuya-barbers"); // #2 served
+    clock.set("2027-01-10T16:05:00Z");
+    expect(await queue.expireLeftoverTickets()).toBe(1); // only #3 was still waiting
+    expect((await queue.getTicket(served.token))?.status).toBe("served");
+  });
+
+  it("doesn't touch today's Tickets", async () => {
+    const today = await join();
+    expect(await queue.expireLeftoverTickets()).toBe(0);
+    expect((await queue.getTicket(today.token))?.status).toBe("waiting");
   });
 });
