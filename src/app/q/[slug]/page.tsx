@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getQueue } from "@/queue/server";
+import { Brand, BellIcon } from "@/components/icons";
 import { joinQueue } from "./actions";
 import { JoinButton, ResumeTicket } from "./join-client";
 
@@ -8,7 +9,7 @@ import { JoinButton, ResumeTicket } from "./join-client";
 // so link previews and double scans don't create Tickets.
 export default function JoinPage({ params }: PageProps<"/q/[slug]">) {
   return (
-    <Suspense fallback={<p className="muted">Loading…</p>}>
+    <Suspense fallback={<p className="lead">Loading…</p>}>
       <Join params={params} />
     </Suspense>
   );
@@ -22,15 +23,19 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
   return (
     <>
       <ResumeTicket slug={business.slug} timezone={business.timezone} />
-      <p className="brand">Pila</p>
+      <Brand />
       <h1 className="business">{business.name}</h1>
-      <p className="muted">
-        Get a number and you don&apos;t have to stay in line. Keep this page open and we&apos;ll
-        show you when it&apos;s almost your turn.
+      <p className="lead">
+        Get a number and you don&apos;t have to stay in line. Sit down, run an errand, and come
+        back when it&apos;s almost your turn.
       </p>
       <form action={joinQueue.bind(null, business.slug)}>
         <JoinButton />
       </form>
+      <p className="hint">
+        <BellIcon />
+        Your ticket page shows how many people are ahead of you and tells you when to come back.
+      </p>
     </>
   );
 }

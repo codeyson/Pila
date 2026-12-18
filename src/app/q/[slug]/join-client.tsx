@@ -8,7 +8,8 @@ import { readTodaysTicket } from "@/lib/remembered-ticket";
 export function JoinButton() {
   const { pending } = useFormStatus();
   return (
-    <button className="button" type="submit" disabled={pending}>
+    <button className="button" type="submit" disabled={pending} aria-busy={pending}>
+      {pending && <span className="spinner" aria-hidden="true" />}
       {pending ? "Getting your number…" : "Get my number"}
     </button>
   );
