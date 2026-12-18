@@ -1,0 +1,42 @@
+# Pila
+
+Pila is a virtual queue for small businesses in the Philippines. A customer scans a QR code at the shop, gets a number, and can leave the line. Pila notifies them on their phone when their turn is near.
+
+## Glossary
+
+- **Business**: A shop that runs a queue on Pila, such as a clinic or barbershop. For now, the Pila team creates each business by hand. There's no self-signup.
+- **Owner**: The one login for a Business. The Owner can share a **Staff link** (protected by a PIN) with workers.
+- **Staff**: Anyone with the Staff link. They run the Queue from the **Staff screen**.
+- **Queue**: The single line of a Business. One Queue per Business for now. It is either **open** (accepting joins) or **closed**.
+- **Ticket**: A customer's place in the Queue, shown as a **Number**. Numbers restart at 1 every day.
+- **Customer**: A person holding a Ticket. They don't need an account or an app.
+- **Join QR**: The QR code posted in the shop. Scanning it opens the join page. Joining is only possible on site, through this QR code.
+- **Ticket page**: The customer's live web page for their Ticket. It shows their Number, the Number now serving, and how many people are ahead.
+- **Call next**: The Staff action that serves the next waiting Ticket.
+- **Skip**: The Staff action for a called Customer who doesn't show up. The Ticket gets a **grace period** of 5 minutes. If the Customer returns within it, they are called next. Otherwise the Ticket **expires**.
+- **Alert threshold**: How many people ahead triggers the "almost your turn" alert. Each Business sets it, and the default is 3.
+- **Now-serving display**: An optional web page for a TV or laptop in the shop that shows the current Number.
+
+## Ticket lifecycle
+
+`waiting` → `called` → `served`
+`called` → `skipped` → (back within 5 min) `called` | (after 5 min) `expired`
+`waiting` at midnight → `expired` (the daily reset clears it)
+
+## Notifications
+
+- **Push**: Sent each time a Number is called, if the Customer allowed browser notifications. Free, but unreliable on iPhones and when the page is closed.
+- **SMS**: Exactly one per Ticket, sent when the Alert threshold is reached. It's only sent if the Customer entered a phone number. A phone number is optional and comes with a privacy notice (Data Privacy Act).
+- The SMS text is short Taglish. The customer page is in English with a Tagalog option.
+
+## Business model (pilot)
+
+- Price: about ₱300 to ₱500 per month, including about 300 SMS. The first 2 weeks are free.
+- Payment: manual GCash every month, with a handwritten or self-made receipt.
+- Goal: one paid pilot with a local business the founder knows, by the end of the semester.
+
+## Decisions
+
+- Customers use a web page opened from the QR code. No app to install.
+- Customers can't join remotely in the pilot, to prevent fake tickets. Remote joining may come later as a paid upgrade.
+- Stack: Next.js on Vercel and Supabase (Postgres, live updates, auth). An SMS service from the Philippines handles texts.
