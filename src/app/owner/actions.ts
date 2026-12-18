@@ -12,7 +12,10 @@ export type FormState = { error: string | null; ok: string | null; value?: strin
 export async function signInOwner(_prev: FormState, formData: FormData): Promise<FormState> {
   const email = String(formData.get("email") ?? "");
   const session = await getOwners().signIn(email, String(formData.get("password") ?? ""));
-  if (!session) return { error: "That email and password don't match.", ok: null, value: email };
+  if (session.kind === "locked") {
+    return { error: "Too many wrong tries. Wait 15 minutes, then try again.", ok: null, value: email };
+  }
+  if (session.kind === "wrong") return { error: "That email and password don't match.", ok: null, value: email };
   (await cookies()).set(OWNER_COOKIE, session.token, {
     httpOnly: true,
     sameSite: "lax",
@@ -50,6 +53,6 @@ export async function updateStaffPin(slug: string, _prev: FormState, formData: F
     await getStaff().setPin(slug, String(formData.get("pin") ?? "").trim());
     return { error: null, ok: "Staff PIN changed. Staff phones need to sign in again with the new PIN." };
   } catch {
-    return { error: "The Staff PIN must be 4 to 8 digits.", ok: null };
+    return { error: "The Staff PIN must be 6 to 8 digits.", ok: null };
   }
 }

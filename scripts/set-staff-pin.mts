@@ -1,4 +1,4 @@
-// Sets a Business's Staff PIN (4 to 8 digits) and signs out every Staff phone.
+// Sets a Business's Staff PIN (6 to 8 digits) and signs out every Staff phone.
 // Usage: npm run set-staff-pin -- <slug> <PIN>
 import { getDb } from "@/db/postgres";
 import { createStaff } from "@/staff/staff";

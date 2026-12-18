@@ -1,21 +1,24 @@
 import type { Db } from "@/db/db";
 import { hashSecret, newSessionToken, secretMatches } from "@/lib/secret-hash";
+import { createSignInGuard, SESSION_MS, type SignInResult } from "@/lib/sign-in-guard";
 
 /**
  * Owner login (see CONTEXT.md): one email and password per Business, set by
  * the Pila team. Signing in creates an Owner session, kept in a cookie.
+ * Too many wrong passwords lock sign-in for a while; sessions last 30 days.
  */
 export interface Owners {
   /** Sets the Owner's email and password, and signs out their old sessions. */
   setOwner(businessSlug: string, email: string, password: string): Promise<void>;
-  signIn(email: string, password: string): Promise<{ token: string; businessSlug: string } | null>;
+  signIn(email: string, password: string): Promise<SignInResult<{ businessSlug: string }>>;
   businessFor(sessionToken: string): Promise<string | null>;
   signOut(sessionToken: string): Promise<void>;
 }
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-export function createOwners({ db }: { db: Db }): Owners {
+export function createOwners({ db, now = () => new Date() }: { db: Db; now?: () => Date }): Owners {
+  const guard = createSignInGuard(db, now);
   return {
     async setOwner(businessSlug, email, password) {
       const normalized = normalizeEmail(email);
@@ -38,22 +41,33 @@ export function createOwners({ db }: { db: Db }): Owners {
     },
 
     async signIn(email, password) {
+      const normalized = normalizeEmail(email);
+      const key = `owner:${normalized}`;
+      if (await guard.isLocked(key)) return { kind: "locked" };
       const [business] = await db.query<{ id: string; slug: string; owner_password_hash: string | null }>(
         `select id, slug, owner_password_hash from business where owner_email = $1`,
-        [normalizeEmail(email)],
+        [normalized],
       );
       if (!business?.owner_password_hash || !(await secretMatches(password, business.owner_password_hash))) {
-        return null;
+        // Unknown emails count too, so the answer doesn't reveal which emails exist.
+        await guard.recordFailure(key);
+        return { kind: "wrong" };
       }
+      await guard.clear(key);
       const token = newSessionToken();
-      await db.query(`insert into owner_session (token, business_id) values ($1, $2)`, [token, business.id]);
-      return { token, businessSlug: business.slug };
+      await db.query(`insert into owner_session (token, business_id, created_at) values ($1, $2, $3)`, [
+        token,
+        business.id,
+        now(),
+      ]);
+      return { kind: "ok", token, businessSlug: business.slug };
     },
 
     async businessFor(sessionToken) {
       const [row] = await db.query<{ slug: string }>(
-        `select b.slug from owner_session s join business b on b.id = s.business_id where s.token = $1`,
-        [sessionToken],
+        `select b.slug from owner_session s join business b on b.id = s.business_id
+          where s.token = $1 and s.created_at > $2`,
+        [sessionToken, new Date(now().getTime() - SESSION_MS)],
       );
       return row?.slug ?? null;
     },

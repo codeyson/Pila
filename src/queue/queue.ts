@@ -141,6 +141,20 @@ async function lockToday(tx: Tx, businessSlug: string, now: Date) {
   return { queueDayId: queueDay?.id ?? null };
 }
 
+/**
+ * The order Customers are called in: those back from a skip first, in the
+ * order they came back, then by number. Every query about who is next uses it.
+ */
+const LINE_ORDER = "returned_at nulls last, number";
+
+/** Records what the latest Call next changed, so Undo can reverse exactly that. */
+async function rememberForUndo(tx: Tx, queueDayId: string, called: string | null, served: string | null) {
+  await tx.query(
+    `update queue_day set undo_called_ticket_id = $2, undo_served_ticket_id = $3 where id = $1`,
+    [queueDayId, called, served],
+  );
+}
+
 interface DueSms {
   to: string;
   message: string;
@@ -183,7 +197,7 @@ async function claimDueSms(tx: Tx, queueDayId: string, now: Date): Promise<DueSm
   const due = await tx.query<{ id: string; number: number; phone: string; ahead: number }>(
     `with line as (
        select id, number, phone, sms_sent_at,
-              (row_number() over (order by returned_at nulls last, number) - 1)::int as ahead
+              (row_number() over (order by ${LINE_ORDER}) - 1)::int as ahead
          from ticket where queue_day_id = $1 and status = 'waiting')
      select id, number, phone, ahead from line
       where ahead <= $2 and phone is not null and sms_sent_at is null
@@ -214,7 +228,7 @@ async function pushesAfterCall(tx: Tx, queueDayId: string): Promise<DuePush[]> {
     business_name: string;
   }>(
     `with line as (
-       select id, (row_number() over (order by returned_at nulls last, number) - 1)::int as ahead
+       select id, (row_number() over (order by ${LINE_ORDER}) - 1)::int as ahead
          from ticket where queue_day_id = $1 and status = 'waiting')
      select t.id, t.number, t.token, t.status, t.push_subscription, line.ahead,
             (select max(number) from ticket where queue_day_id = $1 and status = 'called') as now_serving,
@@ -348,19 +362,21 @@ export function createQueue({
         if (!today) return { result: { kind: "business_not_found" } as const, due: [], pushes: [] };
         if (!today.queueDayId) return { result: { kind: "empty" } as const, due: [], pushes: [] };
 
-        await tx.query(
-          `update ticket set status = 'served', served_at = $2 where queue_day_id = $1 and status = 'called'`,
+        const [served] = await tx.query<{ id: string }>(
+          `update ticket set status = 'served', served_at = $2
+            where queue_day_id = $1 and status = 'called' returning id`,
           [today.queueDayId, now],
         );
         // Customers back from a skip go first, in the order they came back.
-        const [called] = await tx.query<{ number: number }>(
+        const [called] = await tx.query<{ id: string; number: number }>(
           `update ticket set status = 'called', called_at = $2
             where id = (select id from ticket
                          where queue_day_id = $1 and status = 'waiting'
-                         order by returned_at nulls last, number limit 1)
-            returning number`,
+                         order by ${LINE_ORDER} limit 1)
+            returning id, number`,
           [today.queueDayId, now],
         );
+        await rememberForUndo(tx, today.queueDayId, called?.id ?? null, served?.id ?? null);
         return {
           result: called ? ({ kind: "called", number: called.number } as const) : ({ kind: "empty" } as const),
           due: await claimDueSms(tx, today.queueDayId, now),
@@ -381,6 +397,7 @@ export function createQueue({
             where queue_day_id = $1 and status = 'called' returning number`,
           [today.queueDayId, now],
         );
+        if (skipped) await rememberForUndo(tx, today.queueDayId, null, null);
         return skipped ? ({ kind: "skipped", number: skipped.number } as const) : ({ kind: "nothing_called" } as const);
       });
     },
@@ -413,6 +430,7 @@ export function createQueue({
             where queue_day_id = $1 and status = 'called' returning number`,
           [today.queueDayId, now],
         );
+        if (served) await rememberForUndo(tx, today.queueDayId, null, null);
         return served ? ({ kind: "served", number: served.number } as const) : ({ kind: "nothing_called" } as const);
       });
     },
@@ -423,32 +441,28 @@ export function createQueue({
         if (!today) return { kind: "business_not_found" } as const;
         if (!today.queueDayId) return { kind: "nothing_to_undo" } as const;
 
-        const [current] = await tx.query<{ id: string; called_at: Date }>(
-          `select id, called_at from ticket where queue_day_id = $1 and status = 'called'`,
+        // Only the most recent Call next can be undone, and only once.
+        const [undo] = await tx.query<{ called: string | null; served: string | null }>(
+          `select undo_called_ticket_id as called, undo_served_ticket_id as served
+             from queue_day where id = $1`,
           [today.queueDayId],
         );
-        // The Ticket that the last Call next served shares its timestamp. With
-        // nobody called (the last tap emptied the line), take the last served.
-        const [previous] = current
-          ? await tx.query<{ id: string; number: number }>(
-              `select id, number from ticket
-                where queue_day_id = $1 and status = 'served' and served_at = $2 limit 1`,
-              [today.queueDayId, current.called_at],
-            )
-          : await tx.query<{ id: string; number: number }>(
-              `select id, number from ticket
-                where queue_day_id = $1 and status = 'served' and served_at is not null
-                order by served_at desc limit 1`,
-              [today.queueDayId],
-            );
-        if (!current && !previous) return { kind: "nothing_to_undo" } as const;
+        if (!undo?.called && !undo?.served) return { kind: "nothing_to_undo" } as const;
+        await rememberForUndo(tx, today.queueDayId, null, null);
 
-        if (current) {
-          await tx.query(`update ticket set status = 'waiting', called_at = null where id = $1`, [current.id]);
+        if (undo.called) {
+          await tx.query(
+            `update ticket set status = 'waiting', called_at = null where id = $1 and status = 'called'`,
+            [undo.called],
+          );
         }
-        if (previous) {
-          await tx.query(`update ticket set status = 'called', served_at = null where id = $1`, [previous.id]);
-        }
+        const [previous] = undo.served
+          ? await tx.query<{ number: number }>(
+              `update ticket set status = 'called', served_at = null
+                where id = $1 and status = 'served' returning number`,
+              [undo.served],
+            )
+          : [];
         return { kind: "undone", nowServing: previous?.number ?? null } as const;
       });
     },
@@ -611,7 +625,7 @@ export function createQueue({
                   (select count(*)::int from ticket a
                     where a.queue_day_id = t.queue_day_id and a.status = 'waiting' and a.id <> t.id
                       and (
-                        -- Customers back from a skip are ahead of everyone who wasn't skipped.
+                        -- Same order as LINE_ORDER: Customers back from a skip are ahead of everyone who wasn't skipped.
                         (a.returned_at is not null and (t.returned_at is null or a.returned_at < t.returned_at))
                         or (a.returned_at is null and t.returned_at is null and a.number < t.number)
                       ))

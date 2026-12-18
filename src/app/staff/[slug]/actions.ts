@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getQueue } from "@/queue/server";
-import type { QueueStatus } from "@/queue/queue";
+import { GRACE_PERIOD_MS, type QueueStatus } from "@/queue/queue";
 import { getStaff, isStaffOf, staffCookieName } from "@/staff/server";
 
 export type SignInState = { error: string | null };
@@ -11,7 +11,8 @@ export type SignInState = { error: string | null };
 export async function signInStaff(slug: string, _prev: SignInState, formData: FormData): Promise<SignInState> {
   const pin = String(formData.get("pin") ?? "").trim();
   const session = await getStaff().signIn(slug, pin);
-  if (!session) return { error: "That PIN is not right. Ask the owner for the Staff PIN." };
+  if (session.kind === "locked") return { error: "Too many wrong PINs. Wait 15 minutes, then try again." };
+  if (session.kind === "wrong") return { error: "That PIN is not right. Ask the owner for the Staff PIN." };
   (await cookies()).set(staffCookieName(slug), session.token, {
     httpOnly: true,
     sameSite: "lax",
@@ -25,7 +26,7 @@ export async function signInStaff(slug: string, _prev: SignInState, formData: Fo
 export type StaffOutcome = { status: QueueStatus; message: string };
 export type StaffActionKind = "callNext" | "skip" | "markServed" | "undo" | "close" | "open";
 
-async function describe(slug: string, kind: StaffActionKind): Promise<string> {
+async function runStaffAction(slug: string, kind: StaffActionKind): Promise<string> {
   const queue = getQueue();
   switch (kind) {
     case "callNext": {
@@ -35,7 +36,7 @@ async function describe(slug: string, kind: StaffActionKind): Promise<string> {
     case "skip": {
       const r = await queue.skip(slug);
       return r.kind === "skipped"
-        ? `Skipped number ${r.number}. They have 5 minutes to come back.`
+        ? `Skipped number ${r.number}. They have ${GRACE_PERIOD_MS / 60_000} minutes to come back.`
         : "Nobody is being called right now.";
     }
     case "markServed": {
@@ -58,7 +59,7 @@ async function describe(slug: string, kind: StaffActionKind): Promise<string> {
 
 export async function staffAction(slug: string, kind: StaffActionKind): Promise<StaffOutcome> {
   if (!(await isStaffOf(slug))) redirect(`/staff/${encodeURIComponent(slug)}`);
-  const message = await describe(slug, kind);
+  const message = await runStaffAction(slug, kind);
   const status = await getQueue().getQueueStatus(slug);
   if (!status) redirect("/");
   return { status, message };

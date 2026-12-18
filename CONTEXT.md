@@ -23,9 +23,9 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 
 `waiting` → `called` → `served`
 `called` → `skipped` → (taps "I'm back" within 5 min) `waiting`, at the front of the line → `called` | (after 5 min) `expired`
-`called` → `waiting` / previous `served` → `called` (**Undo** of the last Call next)
+`called` → `waiting` / previous `served` → `called` (**Undo**: reverses only the most recent Call next, once; Skip and Mark served can't be undone)
 `waiting` at midnight → `expired` (the daily reset clears it)
-`waiting` → `left` (the Customer leaves the Queue themselves)
+`waiting` or `skipped` → `left` (the Customer leaves the Queue themselves)
 
 ## Notifications
 
@@ -46,4 +46,5 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 - Customers can't join remotely in the pilot, to prevent fake tickets. Remote joining may come later as a paid upgrade.
 - Live updates poll the server every 3 seconds while the page is visible, instead of using Supabase Realtime. It works on any host with no extra keys, which is enough for a pilot. Realtime can replace it later behind the same pages.
 - Owner login is Pila's own (scrypt-hashed password, sessions in the database) instead of Supabase Auth, so the app needs no Supabase keys beyond the database URL.
-- Stack: Next.js on Vercel and Supabase (Postgres, live updates, auth). An SMS service from the Philippines handles texts.
+- Staff PINs are 6 to 8 digits. After 5 wrong PINs or passwords, sign-in is locked for 15 minutes. Staff and Owner sessions last 30 days.
+- Stack: Next.js on Vercel and Supabase Postgres. Live updates and logins are Pila's own (see the two decisions above). An SMS service from the Philippines handles texts.

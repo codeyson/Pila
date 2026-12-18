@@ -88,14 +88,14 @@ export function StaffPinForm({ action }: { action: Action }) {
         className="input"
         inputMode="numeric"
         pattern="[0-9]*"
-        minLength={4}
+        minLength={6}
         maxLength={8}
         autoComplete="off"
         aria-describedby="pin-help pin-feedback"
         required
       />
       <p id="pin-help" className="field-help">
-        4 to 8 digits. Changing it signs out every staff phone.
+        6 to 8 digits. Changing it signs out every staff phone.
       </p>
       <Feedback state={state} id="pin-feedback" />
       <button className="button button-secondary" type="submit" disabled={pending}>

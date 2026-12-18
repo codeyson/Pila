@@ -178,6 +178,9 @@ describe("Call next", () => {
     expect(await callNext()).toEqual({ kind: "empty" });
   });
 
+  // PGlite has one connection, so these calls run one after another; the
+  // queue_day row lock was checked by hand with 20 concurrent Call next taps
+  // against a real Postgres 16.
   it("never calls the same Ticket twice when two Staff phones tap at once", async () => {
     await join();
     await join();
@@ -303,6 +306,42 @@ describe("Skip, grace period, mark served and undo", () => {
     await queue.callNext(slug); // empty, #1 served
     expect(await queue.undoLastCall(slug)).toEqual({ kind: "undone", nowServing: 1 });
     expect((await queue.getTicket(only.token))?.status).toBe("called");
+  });
+
+  it("only undoes a Call next: after a Skip there is nothing to undo", async () => {
+    const first = await join();
+    const second = await join();
+    await queue.callNext(slug); // #1
+    clock.set("2027-01-10T01:02:00Z");
+    await queue.callNext(slug); // #2, #1 served
+    await queue.skip(slug); // #2 skipped
+    expect(await queue.undoLastCall(slug)).toEqual({ kind: "nothing_to_undo" });
+    expect((await queue.getTicket(first.token))?.status).toBe("served");
+    expect((await queue.getTicket(second.token))?.status).toBe("skipped");
+  });
+
+  it("has nothing to undo after Mark served", async () => {
+    const first = await join();
+    await queue.callNext(slug);
+    await queue.markServed(slug);
+    expect(await queue.undoLastCall(slug)).toEqual({ kind: "nothing_to_undo" });
+    expect((await queue.getTicket(first.token))?.status).toBe("served");
+  });
+
+  it("undoes only once: a second Undo doesn't revive older Tickets", async () => {
+    const first = await join();
+    const second = await join();
+    const third = await join();
+    await queue.callNext(slug); // #1
+    clock.set("2027-01-10T01:02:00Z");
+    await queue.callNext(slug); // #2
+    clock.set("2027-01-10T01:04:00Z");
+    await queue.callNext(slug); // #3
+    expect(await queue.undoLastCall(slug)).toEqual({ kind: "undone", nowServing: 2 });
+    expect(await queue.undoLastCall(slug)).toEqual({ kind: "nothing_to_undo" });
+    expect((await queue.getTicket(first.token))?.status).toBe("served");
+    expect((await queue.getTicket(second.token))?.status).toBe("called");
+    expect((await queue.getTicket(third.token))?.status).toBe("waiting");
   });
 
   it("has nothing to undo before anyone is called", async () => {

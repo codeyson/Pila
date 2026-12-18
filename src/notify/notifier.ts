@@ -53,5 +53,6 @@ export function createFakeNotifier(): Notifier & {
 
 /** Until an SMS provider is chosen (issue #4): log what would be sent. */
 export async function logSms(to: string, message: string) {
-  console.log(`[SMS not sent, no provider yet] to ${to.slice(0, -4)}****: ${message}`);
+  // Only the last 2 digits, so logs don't hold Customers' phone numbers.
+  console.log(`[SMS not sent, no provider yet] to ******${to.slice(-2)}: ${message}`);
 }
