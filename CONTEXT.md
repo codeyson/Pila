@@ -4,8 +4,12 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 
 ## Glossary
 
-- **Business**: A shop that runs a queue on Pila, such as a clinic or barbershop. For now, the Pila team creates each business by hand. There's no self-signup.
-- **Owner**: The one login for a Business (email and password, set by the Pila team). The Owner page (`/owner`) sets the Alert threshold and Staff PIN, prints the Join QR poster, and shows today's served count and this month's SMS. The Owner can share a **Staff link** (protected by a PIN) with workers.
+- **Business**: A shop that runs a queue on Pila, such as a clinic or barbershop. An Owner creates it through **Signup** (business name, email, password, mobile number). One email owns exactly one Business; a second branch signs up with another email.
+- **Signup**: How a new Business joins Pila on its own, in about 2 minutes, without the Pila team. The Queue works right away, but SMS stays off until the Business is **Approved**.
+- **Approved**: A Business whose SMS the Pila team has turned on. Until then its Customers get push notifications only, so spam signups cost nothing.
+- **Slug**: The Business's name in its links, such as `juans-barbershop` in the Join QR. Pila suggests it from the business name and the Owner can edit it. Changing it means printing a new Join QR poster.
+- **Pila team**: The people who run Pila itself (the founder). They approve Businesses and reset forgotten Owner passwords by hand.
+- **Owner**: The one login for a Business (email and password, chosen at Signup). The Owner page (`/owner`) sets the Alert threshold and Staff PIN, prints the Join QR poster, and shows today's served count and this month's SMS. The Owner can share a **Staff link** (protected by a PIN) with workers.
 - **Staff session**: A Staff phone signed in with the Staff PIN (a cookie). Changing the PIN signs out every Staff session.
 - **Staff**: Anyone with the Staff link. They run the Queue from the **Staff screen**.
 - **Queue**: The single line of a Business. One Queue per Business for now. It is either **open** (accepting joins) or **closed**.
