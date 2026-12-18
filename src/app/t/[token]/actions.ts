@@ -4,20 +4,20 @@ import { getQueue } from "@/queue/server";
 import type { TicketView } from "@/queue/queue";
 import type { PushTarget } from "@/notify/notifier";
 
-export type ReturnOutcome = { ticket: TicketView | null; message: string | null };
+export type ReturnOutcome = { ticket: TicketView | null; tooLate: boolean };
 
 /** A skipped Customer taps "I'm back". The token is the Customer's proof. */
 export async function returnToQueue(token: string): Promise<ReturnOutcome> {
   const queue = getQueue();
   const result = await queue.returnFromSkip(token);
-  const ticket = await queue.getTicket(token);
-  const message =
-    result.kind === "returned"
-      ? null
-      : result.kind === "too_late"
-        ? "Sorry, the 5 minutes are up. Scan the QR code to get a new number."
-        : null;
-  return { ticket, message };
+  return { ticket: await queue.getTicket(token), tooLate: result.kind === "too_late" };
+}
+
+/** The Customer leaves the line themselves. */
+export async function leaveQueue(token: string): Promise<TicketView | null> {
+  const queue = getQueue();
+  await queue.leave(token);
+  return queue.getTicket(token);
 }
 
 /** Saves this browser's push subscription for the Ticket. */

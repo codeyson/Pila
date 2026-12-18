@@ -261,3 +261,30 @@ html, body {
 .tv-qr { width: min(100%, 22vw); margin: 0 auto; }
 .tv-join { padding: 2vw; }
 .idle { font-size: 1.25rem; font-weight: 600; margin-top: var(--space-md); color: var(--color-muted-foreground); }
+
+/* Customer header: brand + language switch */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.lang-toggle { display: inline-flex; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-card); padding: 2px; }
+.lang-toggle button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-toggle button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.leave { margin-top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-sm); }
+.leave-confirm { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+.button-link {
+  background: none; border: 0; color: var(--color-muted-foreground); font: inherit; font-weight: 600;
+  text-decoration: underline; min-height: 2.75rem; cursor: pointer;
+}
+.button-danger { background: #b91c1c; color: #fff; }
+.button-danger:hover { background: #991b1b; }
+.stack { display: flex; flex-direction: column; gap: var(--space-lg); }

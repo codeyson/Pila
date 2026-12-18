@@ -2,19 +2,23 @@
 
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { customerText, type Lang } from "@/i18n/customer";
 import { readTodaysTicket } from "@/lib/remembered-ticket";
 import type { JoinState } from "./actions";
 
 export function JoinForm({
+  lang,
   action,
 }: {
+  lang: Lang;
   action: (prev: JoinState, formData: FormData) => Promise<JoinState>;
 }) {
+  const t = customerText(lang);
   const [state, formAction, pending] = useActionState(action, { error: null, phone: "" });
   return (
     <form action={formAction} className="form">
       <label htmlFor="phone" className="field-label">
-        Mobile number <span className="optional">(optional)</span>
+        {t.phoneLabel} <span className="optional">{t.optional}</span>
       </label>
       <input
         id="phone"
@@ -29,17 +33,16 @@ export function JoinForm({
         aria-describedby={state.error ? "phone-error phone-help" : "phone-help"}
       />
       <p id="phone-help" className="field-help">
-        We&apos;ll send one text when it&apos;s almost your turn. Your number is only used for this and is
-        deleted at midnight.
+        {t.phoneHelp}
       </p>
       {state.error && (
         <p id="phone-error" className="field-error" role="alert">
-          {state.error}
+          {t.invalidPhone}
         </p>
       )}
       <button className="button" type="submit" disabled={pending} aria-busy={pending}>
         {pending && <span className="spinner" aria-hidden="true" />}
-        {pending ? "Getting your number…" : "Get my number"}
+        {pending ? t.gettingNumber : t.getNumber}
       </button>
     </form>
   );

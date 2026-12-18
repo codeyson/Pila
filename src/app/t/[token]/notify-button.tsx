@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BellIcon } from "@/components/icons";
+import { customerText, type Lang } from "@/i18n/customer";
 import type { PushTarget } from "@/notify/notifier";
 import { savePushSubscription } from "./actions";
 
@@ -16,7 +17,8 @@ function urlBase64ToUint8Array(base64: string) {
 }
 
 /** "Notify me": asks for notification permission and subscribes this browser to the Ticket. */
-export function NotifyButton({ token }: { token: string }) {
+export function NotifyButton({ token, lang }: { token: string; lang: Lang }) {
+  const t = customerText(lang);
   const [state, setState] = useState<State>("unsupported");
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export function NotifyButton({ token }: { token: string }) {
     return (
       <p className="hint">
         <BellIcon />
-        Notifications are on. We&apos;ll alert you each time a number is called.
+        {t.notifyOn}
       </p>
     );
   }
@@ -70,7 +72,7 @@ export function NotifyButton({ token }: { token: string }) {
     return (
       <p className="hint">
         <BellIcon />
-        Notifications are blocked in your browser settings. Keep this page open to follow your place.
+        {t.notifyDenied}
       </p>
     );
   }
@@ -78,11 +80,11 @@ export function NotifyButton({ token }: { token: string }) {
     <>
       <button className="button button-secondary" type="button" onClick={enable} disabled={state === "working"}>
         <BellIcon />
-        {state === "working" ? "Turning on…" : "Notify me when the line moves"}
+        {state === "working" ? t.notifyTurningOn : t.notifyMe}
       </button>
       {state === "failed" && (
         <p className="field-error" role="alert">
-          Couldn&apos;t turn on notifications on this phone. Keep this page open instead.
+          {t.notifyFailed}
         </p>
       )}
     </>

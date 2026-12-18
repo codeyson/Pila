@@ -97,6 +97,8 @@ export interface Queue {
   /** Opens or closes today's Queue for new joins. Tomorrow starts open. */
   setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "business_not_found" }>;
   smsSentThisMonth(businessSlug: string): Promise<number>;
+  /** The Customer leaves the line themselves (only while waiting or skipped). */
+  leave(token: string): Promise<{ kind: "left" } | { kind: "cannot_leave" } | { kind: "not_found" }>;
   /** Saves the browser's push subscription for a Ticket. False if the Ticket doesn't exist. */
   savePushSubscription(token: string, subscription: PushTarget): Promise<boolean>;
   /** Expires Tickets left unfinished from earlier days and deletes their phone numbers. Returns how many expired. */
@@ -453,6 +455,26 @@ export function createQueue({
         [business.id, dayIn(business.timezone, clock.now()), open],
       );
       return { kind: "ok" };
+    },
+
+    async leave(token) {
+      const { result, due } = await db.transaction(async (tx) => {
+        const [ticket] = await tx.query<{ id: string; status: TicketStatus; queue_day_id: string }>(
+          `select id, status, queue_day_id from ticket where token = $1`,
+          [token],
+        );
+        if (!ticket) return { result: { kind: "not_found" } as const, due: [] };
+        // Lock the Queue day first, like Staff actions, so the line can't change under us.
+        await tx.query(`select id from queue_day where id = $1 for update`, [ticket.queue_day_id]);
+        const left = await tx.query(
+          `update ticket set status = 'left' where id = $1 and status in ('waiting', 'skipped') returning id`,
+          [ticket.id],
+        );
+        if (left.length === 0) return { result: { kind: "cannot_leave" } as const, due: [] };
+        return { result: { kind: "left" } as const, due: await claimDueSms(tx, ticket.queue_day_id, clock.now()) };
+      });
+      await send(due);
+      return result;
     },
 
     async savePushSubscription(token, subscription) {

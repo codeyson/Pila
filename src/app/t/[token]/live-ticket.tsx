@@ -1,29 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { customerText, type CustomerText, type Lang } from "@/i18n/customer";
 import type { TicketView } from "@/queue/queue";
 import { usePoll } from "@/lib/use-poll";
-import { returnToQueue } from "./actions";
+import { leaveQueue, returnToQueue } from "./actions";
 import { NotifyButton } from "./notify-button";
 
 /** One contextual sentence for the Ticket's state; also what screen readers announce. */
-function statusMessage(ticket: TicketView): string {
+function statusMessage(ticket: TicketView, t: CustomerText): string {
   switch (ticket.status) {
     case "waiting":
-      if (ticket.peopleAhead === 0) return "You're next. Stay close to the counter.";
-      return ticket.peopleAhead === 1
-        ? "1 person is ahead of you."
-        : `${ticket.peopleAhead} people are ahead of you.`;
+      return ticket.peopleAhead === 0 ? t.statusNext : t.statusAhead(ticket.peopleAhead);
     case "called":
-      return "It's your turn! Please go to the counter.";
+      return t.statusCalled;
     case "skipped":
-      return "You missed your call. Go back to the counter and tap I'm back.";
+      return t.statusSkipped;
     case "served":
-      return "You've been served. Thank you!";
+      return t.statusServed;
     case "expired":
-      return "This ticket has expired. Scan the QR code to get a new number.";
+      return t.statusExpired;
     case "left":
-      return "You left the line.";
+      return t.statusLeft;
   }
 }
 
@@ -38,7 +36,8 @@ const tone: Record<TicketView["status"], "normal" | "attention" | "done"> = {
 
 const finished = new Set<TicketView["status"]>(["served", "expired", "left"]);
 
-export function LiveTicket({ token, initial }: { token: string; initial: TicketView }) {
+export function LiveTicket({ token, initial, lang }: { token: string; initial: TicketView; lang: Lang }) {
+  const t = customerText(lang);
   const [ticket, setTicket] = usePoll<TicketView>(
     `/api/tickets/${encodeURIComponent(token)}`,
     initial,
@@ -52,57 +51,90 @@ export function LiveTicket({ token, initial }: { token: string; initial: TicketV
     lastStatus.current = ticket.status;
   }, [ticket.status]);
 
-  const [returning, startReturn] = useTransition();
-  const [note, setNote] = useState<string | null>(null);
+  const [working, startWork] = useTransition();
+  const [tooLate, setTooLate] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+
   function imBack() {
-    startReturn(async () => {
+    startWork(async () => {
       const outcome = await returnToQueue(token);
       if (outcome.ticket) setTicket(outcome.ticket);
-      setNote(outcome.message);
+      setTooLate(outcome.tooLate);
     });
   }
 
+  function leave() {
+    startWork(async () => {
+      const next = await leaveQueue(token);
+      if (next) setTicket(next);
+      setConfirmLeave(false);
+    });
+  }
+
+  const canLeave = ticket.status === "waiting" || ticket.status === "skipped";
+
   return (
     <>
-      <section className="card" data-tone={tone[ticket.status]} aria-label="Your ticket">
-        <p className="label">Your number</p>
+      <section className="card" data-tone={tone[ticket.status]} aria-label={t.yourNumber}>
+        <p className="label">{t.yourNumber}</p>
         <p className="number">{ticket.number}</p>
       </section>
       <p className="status" role="status" aria-atomic="true">
-        {statusMessage(ticket)}
+        {statusMessage(ticket, t)}
       </p>
       {ticket.status === "skipped" && ticket.graceEndsAt && (
         <>
-          <Countdown until={ticket.graceEndsAt} />
-          <button className="button button-attention" type="button" onClick={imBack} disabled={returning} aria-busy={returning}>
-            {returning && <span className="spinner" aria-hidden="true" />}
-            I&apos;m back
+          <Countdown until={ticket.graceEndsAt} label={t.timeLeft} />
+          <button className="button button-attention" type="button" onClick={imBack} disabled={working} aria-busy={working}>
+            {working && <span className="spinner" aria-hidden="true" />}
+            {t.imBack}
           </button>
         </>
       )}
-      {note && (
+      {tooLate && (
         <p className="status" role="alert">
-          {note}
+          {t.tooLate}
         </p>
       )}
       {ticket.status === "waiting" && (
         <div className="stats">
           <div className="stat">
-            <span className="label">Now serving</span>
+            <span className="label">{t.nowServing}</span>
             <strong>{ticket.nowServing ?? "–"}</strong>
           </div>
           <div className="stat">
-            <span className="label">Ahead of you</span>
+            <span className="label">{t.aheadOfYou}</span>
             <strong>{ticket.peopleAhead}</strong>
           </div>
         </div>
       )}
-      {ticket.status === "waiting" && <NotifyButton token={token} />}
+      {ticket.status === "waiting" && <NotifyButton token={token} lang={lang} />}
+      {canLeave && (
+        <div className="leave">
+          {confirmLeave ? (
+            <>
+              <p className="status">{t.leaveConfirm}</p>
+              <div className="leave-confirm">
+                <button className="button button-danger" type="button" onClick={leave} disabled={working}>
+                  {t.leaveYes}
+                </button>
+                <button className="button button-secondary" type="button" onClick={() => setConfirmLeave(false)} disabled={working}>
+                  {t.leaveNo}
+                </button>
+              </div>
+            </>
+          ) : (
+            <button className="button-link" type="button" onClick={() => setConfirmLeave(true)}>
+              {t.leave}
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }
 
-function Countdown({ until }: { until: string }) {
+function Countdown({ until, label }: { until: string; label: string }) {
   // Starts on the client only, so the server never renders a stale time.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -120,7 +152,7 @@ function Countdown({ until }: { until: string }) {
   const seconds = Math.floor((left % 60000) / 1000);
   return (
     <p className="lead" style={{ textAlign: "center" }}>
-      Time left to come back:{" "}
+      {label}{" "}
       <strong className="countdown">
         {minutes}:{String(seconds).padStart(2, "0")}
       </strong>

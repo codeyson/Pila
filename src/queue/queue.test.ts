@@ -375,3 +375,30 @@ describe("the midnight reset", () => {
     expect((await queue.getTicket(today.token))?.status).toBe("waiting");
   });
 });
+
+describe("leaving the Queue", () => {
+  it("lets a waiting Customer leave, and everyone behind moves up", async () => {
+    await join();
+    const second = await join();
+    const third = await join();
+    expect(await queue.leave(second.token)).toEqual({ kind: "left" });
+    expect((await queue.getTicket(second.token))?.status).toBe("left");
+    expect((await queue.getTicket(third.token))?.peopleAhead).toBe(1);
+    await queue.callNext("kuya-barbers");
+    expect(await queue.callNext("kuya-barbers")).toEqual({ kind: "called", number: 3 });
+  });
+
+  it("lets a skipped Customer leave", async () => {
+    const first = await join();
+    await queue.callNext("kuya-barbers");
+    await queue.skip("kuya-barbers");
+    expect(await queue.leave(first.token)).toEqual({ kind: "left" });
+  });
+
+  it("doesn't let a called or served Customer leave", async () => {
+    const first = await join();
+    await queue.callNext("kuya-barbers");
+    expect(await queue.leave(first.token)).toEqual({ kind: "cannot_leave" });
+    expect(await queue.leave("made-up")).toEqual({ kind: "not_found" });
+  });
+});

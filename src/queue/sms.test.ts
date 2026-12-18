@@ -95,3 +95,17 @@ describe("the one SMS alert", () => {
     expect(await queue.smsSentThisMonth(slug)).toBe(2);
   });
 });
+
+describe("SMS after someone leaves", () => {
+  it("texts the Customer who moved within the threshold because someone left", async () => {
+    await join();
+    const second = await join();
+    await join();
+    await join("09171234567"); // #4: 3 ahead, threshold 2
+    expect(notifier.sent).toEqual([]);
+    await queue.leave(second.token);
+    expect(notifier.sent.map((s) => s.message)).toEqual([
+      "Pila: #4, 2 na lang bago ka! Bumalik na sa Kuya's Barbershop.",
+    ]);
+  });
+});
