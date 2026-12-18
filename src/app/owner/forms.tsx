@@ -44,6 +44,9 @@ export function SignInForm({ action }: { action: Action }) {
         {pending && <span className="spinner" aria-hidden="true" />}
         {pending ? "Signing in…" : "Sign in"}
       </button>
+      <p className="field-help">
+        Forgot your password? Message the Pila team on the number you used to sign up, and we&apos;ll reset it.
+      </p>
     </form>
   );
 }

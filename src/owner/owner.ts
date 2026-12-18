@@ -47,6 +47,8 @@ const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 export const MIN_PASSWORD = 8;
 const TIMEZONE = "Asia/Manila";
+/** At most this many signups per device per hour, to slow down bots. */
+export const SIGNUPS_PER_HOUR = 3;
 
 export function createOwners({ db, now = () => new Date() }: { db: Db; now?: () => Date }): Owners {
   const guard = createSignInGuard(db, now);
@@ -78,6 +80,18 @@ export function createOwners({ db, now = () => new Date() }: { db: Db; now?: () 
           field: "slug",
           message: "Use 3 to 40 lowercase letters, numbers and dashes, like juans-barbershop.",
         };
+
+      if (form.deviceKey) {
+        const key = `signup:${form.deviceKey}`;
+        const hourAgo = new Date(now().getTime() - 60 * 60 * 1000);
+        await db.query(`delete from signup_attempt where at <= $1`, [hourAgo]);
+        const [{ count }] = await db.query<{ count: number }>(
+          `select count(*)::int as count from signup_attempt where key = $1`,
+          [key],
+        );
+        if (count >= SIGNUPS_PER_HOUR) return { kind: "too_many" };
+        await db.query(`insert into signup_attempt (key, at) values ($1, $2)`, [key, now()]);
+      }
 
       const hash = await hashSecret(form.password);
       const today = dayIn(TIMEZONE, now());

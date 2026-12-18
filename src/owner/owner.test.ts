@@ -140,3 +140,30 @@ describe("Signup", () => {
     expect(await field({ slug: "-juan" })).toBe("slug");
   });
 });
+
+describe("Signup protection", () => {
+  const form = (n: number) => ({
+    businessName: `Shop ${n}`,
+    email: `shop${n}@example.com`,
+    password: "long enough pw",
+    mobile: "09171234567",
+    slug: `shop-${n}`,
+    deviceKey: "203.0.113.7",
+  });
+
+  it("allows 3 signups an hour from one device", async () => {
+    for (let n = 1; n <= 3; n++) expect((await owners.signUp(form(n))).kind).toBe("ok");
+    expect(await owners.signUp(form(4))).toEqual({ kind: "too_many" });
+    expect((await owners.signUp({ ...form(5), deviceKey: "198.51.100.2" })).kind).toBe("ok");
+    now = new Date(now.getTime() + 60 * 60 * 1000 + 1);
+    expect((await owners.signUp(form(6))).kind).toBe("ok");
+  });
+
+  it("doesn't count typos, but does count tries with a taken email", async () => {
+    for (let n = 1; n <= 3; n++) await owners.signUp({ ...form(n), mobile: "bad" });
+    expect((await owners.signUp(form(1))).kind).toBe("ok");
+    expect(await owners.signUp({ ...form(2), email: "shop1@example.com" })).toEqual({ kind: "email_taken" });
+    expect(await owners.signUp({ ...form(3), email: "shop1@example.com" })).toEqual({ kind: "email_taken" });
+    expect(await owners.signUp(form(4))).toEqual({ kind: "too_many" });
+  });
+});
