@@ -35,6 +35,8 @@ export async function signOutStaff(slug: string) {
 export type StaffOutcome = { status: QueueStatus; message: string };
 export type StaffActionKind = "callNext" | "skip" | "markServed" | "undo" | "close" | "open";
 
+const LOCKED_MESSAGE = "The line can't open: the shop's Pila subscription needs payment. Ask the owner.";
+
 async function runStaffAction(slug: string, kind: StaffActionKind): Promise<string> {
   const queue = getQueue();
   switch (kind) {
@@ -56,7 +58,7 @@ async function runStaffAction(slug: string, kind: StaffActionKind): Promise<stri
       await queue.setOpen(slug, false);
       return "The line is closed. New customers can't join; people already in line can still be called.";
     case "open":
-      await queue.setOpen(slug, true);
+      if ((await queue.setOpen(slug, true)).kind === "locked") return LOCKED_MESSAGE;
       return "The line is open. Customers can join again.";
     case "undo": {
       const r = await queue.undoLastCall(slug);

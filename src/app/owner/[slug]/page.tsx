@@ -7,6 +7,7 @@ import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { signOutOwner, updateAlertThreshold, updateStaffPin } from "../actions";
 import { StaffPinForm, ThresholdForm } from "../forms";
+import { SubscriptionNotice } from "../subscription-notice";
 
 export default function OwnerPage({ params }: PageProps<"/owner/[slug]">) {
   return (
@@ -34,6 +35,7 @@ async function Owner({ params }: { params: PageProps<"/owner/[slug]">["params"] 
         </form>
       </div>
       <h1 className="business">{business.name}</h1>
+      <SubscriptionNotice access={stats.access} />
 
       <div className="stats">
         <div className="stat">

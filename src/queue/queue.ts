@@ -3,6 +3,7 @@ import type { Db } from "@/db/db";
 import type { Notifier, PushMessage, PushTarget } from "@/notify/notifier";
 import { dayIn } from "./day";
 import { normalizePhMobile } from "./phone";
+import { accessOn, type Access } from "./access";
 
 /**
  * The Queue module holds every Queue rule (see CONTEXT.md). Pages and scripts
@@ -18,6 +19,8 @@ export interface Clock {
 export type JoinResult =
   | { kind: "joined"; number: number; token: string; day: string }
   | { kind: "closed" }
+  /** The Trial ended or payment is overdue, so the Queue can't run today (CONTEXT.md: Trial). */
+  | { kind: "locked" }
   | { kind: "invalid_phone" }
   | { kind: "business_not_found" };
 
@@ -63,6 +66,8 @@ export interface QueueStatus {
   waitingCount: number;
   /** Whether today's Queue accepts new joins. */
   isOpen: boolean;
+  /** True when the Trial ended or payment is overdue: the Queue can't open today. */
+  locked: boolean;
 }
 
 export interface OwnerStats {
@@ -72,6 +77,8 @@ export interface OwnerStats {
   alertThreshold: number;
   /** Whether the Pila team has turned SMS on for this Business. */
   approved: boolean;
+  /** Trial and payment status today. */
+  access: Access;
 }
 
 export interface Business {
@@ -104,8 +111,8 @@ export interface Queue {
   markServed(businessSlug: string): Promise<ServeResult>;
   /** Reverses the last Call next. */
   undoLastCall(businessSlug: string): Promise<UndoResult>;
-  /** Opens or closes today's Queue for new joins. Tomorrow starts open. */
-  setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "business_not_found" }>;
+  /** Opens or closes today's Queue for new joins. Tomorrow starts open. A locked Queue can't open. */
+  setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "locked" } | { kind: "business_not_found" }>;
   smsSentThisMonth(businessSlug: string): Promise<number>;
   /** Owner setting: how many people ahead triggers the SMS (0 to 20). */
   setAlertThreshold(businessSlug: string, threshold: number): Promise<{ kind: "ok" | "invalid" | "business_not_found" }>;
@@ -149,6 +156,18 @@ async function lockToday(tx: Tx, businessSlug: string, now: Date) {
  * order they came back, then by number. Every query about who is next uses it.
  */
 const LINE_ORDER = "returned_at nulls last, number";
+
+/** Columns that say whether a Business may run its Queue (see access.ts). */
+const ACCESS_COLUMNS = `to_char(trial_ends_on, 'YYYY-MM-DD') as trial_ends_on, to_char(paid_until, 'YYYY-MM-DD') as paid_until`;
+
+function accessToday(
+  business: { timezone: string; trial_ends_on: string | null; paid_until: string | null },
+  now: Date,
+): Access {
+  return accessOn({ trialEndsOn: business.trial_ends_on, paidUntil: business.paid_until }, dayIn(business.timezone, now));
+}
+
+type AccessRow = { trial_ends_on: string | null; paid_until: string | null };
 
 /** Records what the latest Call next changed, so Undo can reverse exactly that. */
 async function rememberForUndo(tx: Tx, queueDayId: string, called: string | null, served: string | null) {
@@ -325,11 +344,12 @@ export function createQueue({
         if (!phone) return { kind: "invalid_phone" };
       }
       return db.transaction(async (tx) => {
-        const [business] = await tx.query<{ id: string; timezone: string }>(
-          `select id, timezone from business where slug = $1`,
+        const [business] = await tx.query<{ id: string; timezone: string } & AccessRow>(
+          `select id, timezone, ${ACCESS_COLUMNS} from business where slug = $1`,
           [businessSlug],
         );
         if (!business) return { kind: "business_not_found" } as const;
+        if (accessToday(business, clock.now()).state === "locked") return { kind: "locked" } as const;
 
         const day = dayIn(business.timezone, clock.now());
         const [existing] = await tx.query<{ is_open: boolean }>(
@@ -475,11 +495,12 @@ export function createQueue({
     },
 
     async setOpen(businessSlug, open) {
-      const [business] = await db.query<{ id: string; timezone: string }>(
-        `select id, timezone from business where slug = $1`,
+      const [business] = await db.query<{ id: string; timezone: string } & AccessRow>(
+        `select id, timezone, ${ACCESS_COLUMNS} from business where slug = $1`,
         [businessSlug],
       );
       if (!business) return { kind: "business_not_found" };
+      if (open && accessToday(business, clock.now()).state === "locked") return { kind: "locked" };
       await db.query(
         `insert into queue_day (business_id, day, is_open) values ($1, $2, $3)
          on conflict (business_id, day) do update set is_open = excluded.is_open`,
@@ -532,7 +553,10 @@ export function createQueue({
         alert_threshold: number;
         sms_monthly_cap: number;
         approved: boolean;
-      }>(`select id, timezone, alert_threshold, sms_monthly_cap, approved from business where slug = $1`, [businessSlug]);
+      } & AccessRow>(
+        `select id, timezone, alert_threshold, sms_monthly_cap, approved, ${ACCESS_COLUMNS} from business where slug = $1`,
+        [businessSlug],
+      );
       if (!business) return null;
       const [served] = await db.query<{ count: number }>(
         `select count(t.id)::int as count from queue_day q join ticket t on t.queue_day_id = q.id
@@ -545,6 +569,7 @@ export function createQueue({
         smsMonthlyCap: business.sms_monthly_cap,
         alertThreshold: business.alert_threshold,
         approved: business.approved,
+        access: accessToday(business, clock.now()),
       };
     },
 
@@ -584,11 +609,12 @@ export function createQueue({
     },
 
     async getQueueStatus(businessSlug) {
-      const [business] = await db.query<{ id: string; name: string; timezone: string }>(
-        `select id, name, timezone from business where slug = $1`,
+      const [business] = await db.query<{ id: string; name: string; timezone: string } & AccessRow>(
+        `select id, name, timezone, ${ACCESS_COLUMNS} from business where slug = $1`,
         [businessSlug],
       );
       if (!business) return null;
+      const locked = accessToday(business, clock.now()).state === "locked";
       const [row] = await db.query<{ now_serving: number | null; waiting_count: number; is_open: boolean }>(
         `select max(t.number) filter (where t.status = 'called') as now_serving,
                 count(t.id) filter (where t.status = 'waiting')::int as waiting_count,
@@ -602,7 +628,8 @@ export function createQueue({
         businessName: business.name,
         nowServing: row?.now_serving ?? null,
         waitingCount: row?.waiting_count ?? 0,
-        isOpen: row?.is_open ?? true,
+        isOpen: !locked && (row?.is_open ?? true),
+        locked,
       };
     },
 
