@@ -7,8 +7,12 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 - **Business**: A shop that runs a queue on Pila, such as a clinic or barbershop. An Owner creates it through **Signup** (business name, email, password, mobile number). One email owns exactly one Business; a second branch signs up with another email.
 - **Signup**: How a new Business joins Pila on its own, in about 2 minutes, without the Pila team. The Queue works right away, but SMS stays off until the Business is **Approved**.
 - **Approved**: A Business whose SMS the Pila team has turned on. Until then its Customers get push notifications only, so spam signups cost nothing.
-- **Slug**: The Business's name in its links, such as `juans-barbershop` in the Join QR. Pila suggests it from the business name and the Owner can edit it. Changing it means printing a new Join QR poster.
-- **Pila team**: The people who run Pila itself (the founder). They approve Businesses and reset forgotten Owner passwords by hand.
+- **Slug**: The Business's name in its links, such as `juans-barbershop` in the Join QR. Pila suggests it from the business name and the Owner can edit it. Changing it means printing a new Join QR poster. Old Slugs keep working and lead to the new one, forever, and nobody else can take them, so an old poster on the wall never breaks.
+- **Trial**: The first 14 days after Signup, free. When it ends unpaid, the Business is **Trial ended**: its Queue can't open until it pays.
+- **Paid until**: The date a Business has paid up to. The Pila team marks a GCash payment by hand, which adds 30 days.
+- **Admin page**: The Pila team's own page, behind a separate admin password. It lists every Business with its Trial and payment status, and is where the team Approves Businesses and marks payments.
+- **Get started checklist**: What a new Owner sees on the Owner page: set a Staff PIN, print the Join QR poster, join your own Queue once to try it. It disappears when all three are done.
+- **Pila team**: The people who run Pila itself (the founder). They approve Businesses, mark payments and reset forgotten Owner passwords by hand. Signups aren't verified by email or SMS; the Pila team checks a Business when it Approves it.
 - **Owner**: The one login for a Business (email and password, chosen at Signup). The Owner page (`/owner`) sets the Alert threshold and Staff PIN, prints the Join QR poster, and shows today's served count and this month's SMS. The Owner can share a **Staff link** (protected by a PIN) with workers.
 - **Staff session**: A Staff phone signed in with the Staff PIN (a cookie). Changing the PIN signs out every Staff session.
 - **Staff**: Anyone with the Staff link. They run the Queue from the **Staff screen**.
