@@ -70,6 +70,8 @@ export interface OwnerStats {
   smsThisMonth: number;
   smsMonthlyCap: number;
   alertThreshold: number;
+  /** Whether the Pila team has turned SMS on for this Business. */
+  approved: boolean;
 }
 
 export interface Business {
@@ -181,11 +183,14 @@ async function claimDueSms(tx: Tx, queueDayId: string, now: Date): Promise<DueSm
     alert_threshold: number;
     sms_monthly_cap: number;
     timezone: string;
+    approved: boolean;
   }>(
-    `select b.id, b.name, b.alert_threshold, b.sms_monthly_cap, b.timezone
+    `select b.id, b.name, b.alert_threshold, b.sms_monthly_cap, b.timezone, b.approved
        from queue_day q join business b on b.id = q.business_id where q.id = $1`,
     [queueDayId],
   );
+  // Only Approved Businesses send SMS, so spam signups cost nothing (CONTEXT.md: Approved).
+  if (!business.approved) return [];
   const [{ sent }] = await tx.query<{ sent: number }>(
     `select count(*)::int as sent from ticket t join queue_day q on q.id = t.queue_day_id
       where q.business_id = $1 and t.sms_sent_at is not null
@@ -526,7 +531,8 @@ export function createQueue({
         timezone: string;
         alert_threshold: number;
         sms_monthly_cap: number;
-      }>(`select id, timezone, alert_threshold, sms_monthly_cap from business where slug = $1`, [businessSlug]);
+        approved: boolean;
+      }>(`select id, timezone, alert_threshold, sms_monthly_cap, approved from business where slug = $1`, [businessSlug]);
       if (!business) return null;
       const [served] = await db.query<{ count: number }>(
         `select count(t.id)::int as count from queue_day q join ticket t on t.queue_day_id = q.id
@@ -538,6 +544,7 @@ export function createQueue({
         smsThisMonth: await this.smsSentThisMonth(businessSlug),
         smsMonthlyCap: business.sms_monthly_cap,
         alertThreshold: business.alert_threshold,
+        approved: business.approved,
       };
     },
 

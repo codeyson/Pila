@@ -61,6 +61,12 @@ async function Owner({ params }: { params: PageProps<"/owner/[slug]">["params"] 
 
       <section className="panel">
         <h2 className="panel-title">SMS alert</h2>
+        {!stats.approved && (
+          <p className="notice">
+            SMS turns on once Pila approves your business. Until then, customers get phone notifications only. We&apos;ll
+            message you on your mobile number soon.
+          </p>
+        )}
         <ThresholdForm action={updateAlertThreshold.bind(null, slug)} current={stats.alertThreshold} />
       </section>
 
