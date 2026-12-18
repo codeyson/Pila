@@ -1,0 +1,114 @@
+"use client";
+
+import { useActionState } from "react";
+import type { FormState } from "./actions";
+
+type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
+const empty: FormState = { error: null, ok: null };
+
+function Feedback({ state, id }: { state: FormState; id: string }) {
+  if (state.error)
+    return (
+      <p id={id} className="field-error" role="alert">
+        {state.error}
+      </p>
+    );
+  if (state.ok)
+    return (
+      <p id={id} className="field-ok" role="status">
+        {state.ok}
+      </p>
+    );
+  return null;
+}
+
+export function SignInForm({ action }: { action: Action }) {
+  const [state, formAction, pending] = useActionState(action, empty);
+  return (
+    <form action={formAction} className="form">
+      <label htmlFor="email" className="field-label">Email</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        autoComplete="username"
+        className="input input-text"
+        defaultValue={state.value}
+        key={state.value}
+        required
+      />
+      <label htmlFor="password" className="field-label">Password</label>
+      <input id="password" name="password" type="password" autoComplete="current-password" className="input input-text" required />
+      <Feedback state={state} id="signin-feedback" />
+      <button className="button" type="submit" disabled={pending} aria-busy={pending}>
+        {pending && <span className="spinner" aria-hidden="true" />}
+        {pending ? "Signing in…" : "Sign in"}
+      </button>
+    </form>
+  );
+}
+
+export function ThresholdForm({ action, current }: { action: Action; current: number }) {
+  const [state, formAction, pending] = useActionState(action, empty);
+  return (
+    <form action={formAction} className="form">
+      <label htmlFor="threshold" className="field-label">Send the SMS when this many people are ahead</label>
+      <input
+        id="threshold"
+        name="threshold"
+        type="number"
+        min={0}
+        max={20}
+        step={1}
+        defaultValue={state.value ?? current}
+        key={state.value ?? current}
+        className="input input-text"
+        aria-describedby="threshold-help threshold-feedback"
+        required
+      />
+      <p id="threshold-help" className="field-help">
+        3 works for most shops. Use a bigger number if each customer takes long.
+      </p>
+      <Feedback state={state} id="threshold-feedback" />
+      <button className="button button-secondary" type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Save"}
+      </button>
+    </form>
+  );
+}
+
+export function StaffPinForm({ action }: { action: Action }) {
+  const [state, formAction, pending] = useActionState(action, empty);
+  return (
+    <form action={formAction} className="form">
+      <label htmlFor="pin" className="field-label">New Staff PIN</label>
+      <input
+        id="pin"
+        name="pin"
+        className="input"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        minLength={6}
+        maxLength={8}
+        autoComplete="off"
+        aria-describedby="pin-help pin-feedback"
+        required
+      />
+      <p id="pin-help" className="field-help">
+        6 to 8 digits. Changing it signs out every staff phone.
+      </p>
+      <Feedback state={state} id="pin-feedback" />
+      <button className="button button-secondary" type="submit" disabled={pending}>
+        {pending ? "Changing…" : "Change Staff PIN"}
+      </button>
+    </form>
+  );
+}
+
+export function PrintButton() {
+  return (
+    <button className="button no-print" type="button" onClick={() => window.print()}>
+      Print
+    </button>
+  );
+}

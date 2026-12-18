@@ -1,0 +1,101 @@
+/**
+ * Customer-facing words in English and Tagalog. Staff, owner and TV pages
+ * stay in English for the pilot. SMS text is Taglish and lives with the Queue.
+ */
+export type Lang = "en" | "tl";
+
+export const LANG_COOKIE = "pila_lang";
+
+export function parseLang(value: string | undefined | null): Lang {
+  return value === "tl" ? "tl" : "en";
+}
+
+const en = {
+  loading: "Loading…",
+  loadingTicket: "Loading your ticket…",
+  joinLead:
+    "Get a number and you don't have to stay in line. Sit down, run an errand, and come back when it's almost your turn.",
+  phoneLabel: "Mobile number",
+  optional: "(optional)",
+  phoneHelp:
+    "We'll send one text when it's almost your turn. Your number is only used for this and is deleted at midnight.",
+  invalidPhone: "Enter a Philippine mobile number like 0917 123 4567, or leave it blank.",
+  getNumber: "Get my number",
+  gettingNumber: "Getting your number…",
+  joinHint: "Your ticket page shows how many people are ahead of you and tells you when to come back.",
+  closedTitle: "The line is closed for today.",
+  closedLead: "Please come back tomorrow, or ask the staff if they can still take you.",
+  yourNumber: "Your number",
+  nowServing: "Now serving",
+  aheadOfYou: "Ahead of you",
+  statusNext: "You're next. Stay close to the counter.",
+  statusAhead: (n: number) => (n === 1 ? "1 person is ahead of you." : `${n} people are ahead of you.`),
+  statusCalled: "It's your turn! Please go to the counter.",
+  statusSkipped: "You missed your call. Go back to the counter and tap I'm back.",
+  statusServed: "You've been served. Thank you!",
+  statusExpired: "This ticket has expired. Scan the QR code to get a new number.",
+  statusLeft: "You left the line.",
+  timeLeft: "Time left to come back:",
+  imBack: "I'm back",
+  tooLate: "Sorry, the 5 minutes are up. Scan the QR code to get a new number.",
+  notifyMe: "Notify me when the line moves",
+  notifyTurningOn: "Turning on…",
+  notifyOn: "Notifications are on. We'll alert you each time a number is called.",
+  notifyDenied: "Notifications are blocked in your browser settings. Keep this page open to follow your place.",
+  notifyFailed: "Couldn't turn on notifications on this phone. Keep this page open instead.",
+  bookmarkHint: "You can close this page. Scan the QR code again or open this link to come back to your ticket.",
+  leave: "Leave the line",
+  leaveConfirm: "Are you sure? You'll lose your number.",
+  leaveYes: "Yes, leave",
+  leaveNo: "Stay in line",
+  language: "Language",
+};
+
+export type CustomerText = typeof en;
+
+const tl: CustomerText = {
+  loading: "Naglo-load…",
+  loadingTicket: "Nilo-load ang ticket mo…",
+  joinLead:
+    "Kumuha ng numero para hindi mo na kailangang pumila. Umupo, mag-errand, at bumalik kapag malapit na ang turn mo.",
+  phoneLabel: "Mobile number",
+  optional: "(hindi required)",
+  phoneHelp:
+    "Magte-text kami nang isang beses kapag malapit na ang turn mo. Para lang dito gagamitin ang number mo, at buburahin ito pagsapit ng hatinggabi.",
+  invalidPhone: "Maglagay ng Philippine mobile number tulad ng 0917 123 4567, o iwanang blangko.",
+  getNumber: "Kumuha ng numero",
+  gettingNumber: "Kinukuha ang numero mo…",
+  joinHint: "Makikita sa ticket page mo kung ilan pa ang nauuna sa iyo at kung kailan ka dapat bumalik.",
+  closedTitle: "Sarado na ang pila para sa araw na ito.",
+  closedLead: "Bumalik na lang bukas, o magtanong sa staff kung puwede ka pa nilang tanggapin.",
+  yourNumber: "Numero mo",
+  nowServing: "Tinatawag ngayon",
+  aheadOfYou: "Nauuna sa iyo",
+  statusNext: "Ikaw na ang susunod. Manatiling malapit sa counter.",
+  statusAhead: (n: number) => (n === 1 ? "1 tao na lang ang nauuna sa iyo." : `${n} tao pa ang nauuna sa iyo.`),
+  statusCalled: "Ikaw na! Pumunta na sa counter.",
+  statusSkipped: "Na-miss mo ang tawag. Bumalik sa counter at pindutin ang Nandito na ako.",
+  statusServed: "Tapos ka na. Salamat!",
+  statusExpired: "Expired na ang ticket na ito. I-scan ulit ang QR code para kumuha ng bagong numero.",
+  statusLeft: "Umalis ka na sa pila.",
+  timeLeft: "Natitirang oras para bumalik:",
+  imBack: "Nandito na ako",
+  tooLate: "Pasensya, lumipas na ang 5 minuto. I-scan ulit ang QR code para kumuha ng bagong numero.",
+  notifyMe: "Abisuhan ako kapag umusad ang pila",
+  notifyTurningOn: "Binubuksan…",
+  notifyOn: "Naka-on ang notifications. Aabisuhan ka namin tuwing may tatawaging numero.",
+  notifyDenied:
+    "Naka-block ang notifications sa browser mo. Panatilihing bukas ang page na ito para masundan ang puwesto mo.",
+  notifyFailed: "Hindi ma-on ang notifications sa phone na ito. Panatilihing bukas na lang ang page na ito.",
+  bookmarkHint:
+    "Puwede mong isara ang page na ito. I-scan ulit ang QR code o buksan ang link na ito para bumalik sa ticket mo.",
+  leave: "Umalis sa pila",
+  leaveConfirm: "Sigurado ka? Mawawala ang numero mo.",
+  leaveYes: "Oo, aalis ako",
+  leaveNo: "Huwag, mananatili ako",
+  language: "Wika",
+};
+
+export function customerText(lang: Lang): CustomerText {
+  return lang === "tl" ? tl : en;
+}

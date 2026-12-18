@@ -5,7 +5,8 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 ## Glossary
 
 - **Business**: A shop that runs a queue on Pila, such as a clinic or barbershop. For now, the Pila team creates each business by hand. There's no self-signup.
-- **Owner**: The one login for a Business. The Owner can share a **Staff link** (protected by a PIN) with workers.
+- **Owner**: The one login for a Business (email and password, set by the Pila team). The Owner page (`/owner`) sets the Alert threshold and Staff PIN, prints the Join QR poster, and shows today's served count and this month's SMS. The Owner can share a **Staff link** (protected by a PIN) with workers.
+- **Staff session**: A Staff phone signed in with the Staff PIN (a cookie). Changing the PIN signs out every Staff session.
 - **Staff**: Anyone with the Staff link. They run the Queue from the **Staff screen**.
 - **Queue**: The single line of a Business. One Queue per Business for now. It is either **open** (accepting joins) or **closed**.
 - **Queue day**: One day of a Queue, in the Business's time zone. It holds that day's Tickets and the last Number given out, which is why Numbers restart at 1 every day.
@@ -21,14 +22,16 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 ## Ticket lifecycle
 
 `waiting` → `called` → `served`
-`called` → `skipped` → (back within 5 min) `called` | (after 5 min) `expired`
+`called` → `skipped` → (taps "I'm back" within 5 min) `waiting`, at the front of the line → `called` | (after 5 min) `expired`
+`called` → `waiting` / previous `served` → `called` (**Undo**: reverses only the most recent Call next, once; Skip and Mark served can't be undone)
 `waiting` at midnight → `expired` (the daily reset clears it)
-`waiting` → `left` (the Customer leaves the Queue themselves)
+`waiting` or `skipped` → `left` (the Customer leaves the Queue themselves)
 
 ## Notifications
 
 - **Push**: Sent each time a Number is called, if the Customer allowed browser notifications. Free, but unreliable on iPhones and when the page is closed.
-- **SMS**: Exactly one per Ticket, sent when the Alert threshold is reached. It's only sent if the Customer entered a phone number. A phone number is optional and comes with a privacy notice (Data Privacy Act).
+- **Notifier**: The part that delivers messages to phones. The Queue module decides when an SMS is due; the Notifier only sends. Until an SMS provider is chosen, it logs instead of sending.
+- **SMS**: Exactly one per Ticket, sent when the Alert threshold is reached. It's only sent if the Customer entered a phone number. A phone number is optional and comes with a privacy notice (Data Privacy Act). Phone numbers are deleted at the midnight reset. Each Business has a monthly SMS cap (300 by default).
 - The SMS text is short Taglish. The customer page is in English with a Tagalog option.
 
 ## Business model (pilot)
@@ -41,4 +44,7 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 
 - Customers use a web page opened from the QR code. No app to install.
 - Customers can't join remotely in the pilot, to prevent fake tickets. Remote joining may come later as a paid upgrade.
-- Stack: Next.js on Vercel and Supabase (Postgres, live updates, auth). An SMS service from the Philippines handles texts.
+- Live updates poll the server every 3 seconds while the page is visible, instead of using Supabase Realtime. It works on any host with no extra keys, which is enough for a pilot. Realtime can replace it later behind the same pages.
+- Owner login is Pila's own (scrypt-hashed password, sessions in the database) instead of Supabase Auth, so the app needs no Supabase keys beyond the database URL.
+- Staff PINs are 6 to 8 digits. After 5 wrong PINs or passwords, sign-in is locked for 15 minutes. Staff and Owner sessions last 30 days.
+- Stack: Next.js on Vercel and Supabase Postgres. Live updates and logins are Pila's own (see the two decisions above). An SMS service from the Philippines handles texts.

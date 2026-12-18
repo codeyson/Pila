@@ -3,8 +3,12 @@
 import { redirect } from "next/navigation";
 import { getQueue } from "@/queue/server";
 
-export async function joinQueue(slug: string) {
-  const result = await getQueue().join(slug);
+export type JoinState = { error: "invalid_phone" | null; phone: string };
+
+export async function joinQueue(slug: string, _prev: JoinState, formData: FormData): Promise<JoinState> {
+  const phone = String(formData.get("phone") ?? "");
+  const result = await getQueue().join(slug, { phone });
+  if (result.kind === "invalid_phone") return { error: "invalid_phone", phone };
   if (result.kind !== "joined") redirect(`/q/${encodeURIComponent(slug)}`);
   redirect(`/t/${result.token}`);
 }
