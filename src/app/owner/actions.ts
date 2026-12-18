@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getQueue } from "@/queue/server";
 import { getStaff } from "@/staff/server";
 import { currentOwnerBusiness, getOwners, OWNER_COOKIE } from "@/owner/server";
+import { setOwnerCookie } from "@/lib/owner-cookie";
 
 /** `value` echoes what was typed, because React resets the form after each submit. */
 export type FormState = { error: string | null; ok: string | null; value?: string };
@@ -16,13 +17,7 @@ export async function signInOwner(_prev: FormState, formData: FormData): Promise
     return { error: "Too many wrong tries. Wait 15 minutes, then try again.", ok: null, value: email };
   }
   if (session.kind === "wrong") return { error: "That email and password don't match.", ok: null, value: email };
-  (await cookies()).set(OWNER_COOKIE, session.token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  await setOwnerCookie(session.token);
   redirect(`/owner/${encodeURIComponent(session.businessSlug)}`);
 }
 

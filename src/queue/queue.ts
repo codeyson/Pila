@@ -86,6 +86,7 @@ export interface NewBusiness {
 }
 
 export interface Queue {
+  /** A Business made by hand by the Pila team: Approved, with no Trial. New Businesses normally come from Signup. */
   createBusiness(business: NewBusiness): Promise<{ id: string; slug: string }>;
   findBusiness(slug: string): Promise<Business | null>;
   /** Gives the Customer a Ticket. A phone number (optional) gets them the one SMS alert. */
@@ -297,8 +298,8 @@ export function createQueue({
   return {
     async createBusiness({ slug, name, alertThreshold = 3, timezone = "Asia/Manila" }) {
       const [row] = await db.query<{ id: string; slug: string }>(
-        `insert into business (slug, name, alert_threshold, timezone)
-         values ($1, $2, $3, $4) returning id, slug`,
+        `insert into business (slug, name, alert_threshold, timezone, approved)
+         values ($1, $2, $3, $4, true) returning id, slug`,
         [slug, name, alertThreshold, timezone],
       );
       return row;
