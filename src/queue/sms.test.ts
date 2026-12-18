@@ -109,3 +109,36 @@ describe("SMS after someone leaves", () => {
     ]);
   });
 });
+
+describe("Owner settings and stats", () => {
+  it("changing the Alert threshold changes when the SMS fires", async () => {
+    expect(await queue.setAlertThreshold(slug, 0)).toEqual({ kind: "ok" });
+    await join();
+    await join("09171234567"); // 1 ahead, threshold 0
+    expect(notifier.sent).toEqual([]);
+    await queue.callNext(slug);
+    expect(notifier.sent).toHaveLength(1);
+  });
+
+  it("only accepts a threshold from 0 to 20", async () => {
+    expect(await queue.setAlertThreshold(slug, 21)).toEqual({ kind: "invalid" });
+    expect(await queue.setAlertThreshold(slug, -1)).toEqual({ kind: "invalid" });
+    expect(await queue.setAlertThreshold(slug, 1.5)).toEqual({ kind: "invalid" });
+    expect(await queue.setAlertThreshold("nobody", 3)).toEqual({ kind: "business_not_found" });
+  });
+
+  it("shows today's served count, this month's SMS against the cap, and the settings", async () => {
+    await join("09170000001");
+    await join();
+    await join();
+    await queue.callNext(slug);
+    await queue.callNext(slug);
+    await queue.callNext(slug); // #1 and #2 served, #3 called
+    expect(await queue.getOwnerStats(slug)).toEqual({
+      servedToday: 2,
+      smsThisMonth: 1,
+      smsMonthlyCap: 300,
+      alertThreshold: 2,
+    });
+  });
+});

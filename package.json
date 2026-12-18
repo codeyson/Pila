@@ -12,7 +12,8 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/migrate.mts",
     "create-business": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/create-business.mts",
     "set-staff-pin": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/set-staff-pin.mts",
-    "vapid-keys": "tsx --tsconfig tsconfig.json scripts/vapid-keys.mts"
+    "vapid-keys": "tsx --tsconfig tsconfig.json scripts/vapid-keys.mts",
+    "set-owner": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/set-owner.mts"
   },
   "dependencies": {
     "next": "16.5.3",

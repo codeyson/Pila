@@ -65,6 +65,13 @@ export interface QueueStatus {
   isOpen: boolean;
 }
 
+export interface OwnerStats {
+  servedToday: number;
+  smsThisMonth: number;
+  smsMonthlyCap: number;
+  alertThreshold: number;
+}
+
 export interface Business {
   name: string;
   slug: string;
@@ -97,6 +104,9 @@ export interface Queue {
   /** Opens or closes today's Queue for new joins. Tomorrow starts open. */
   setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "business_not_found" }>;
   smsSentThisMonth(businessSlug: string): Promise<number>;
+  /** Owner setting: how many people ahead triggers the SMS (0 to 20). */
+  setAlertThreshold(businessSlug: string, threshold: number): Promise<{ kind: "ok" | "invalid" | "business_not_found" }>;
+  getOwnerStats(businessSlug: string): Promise<OwnerStats | null>;
   /** The Customer leaves the line themselves (only while waiting or skipped). */
   leave(token: string): Promise<{ kind: "left" } | { kind: "cannot_leave" } | { kind: "not_found" }>;
   /** Saves the browser's push subscription for a Ticket. False if the Ticket doesn't exist. */
@@ -483,6 +493,36 @@ export function createQueue({
         [token, JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys })],
       );
       return rows.length > 0;
+    },
+
+    async setAlertThreshold(businessSlug, threshold) {
+      if (!Number.isInteger(threshold) || threshold < 0 || threshold > 20) return { kind: "invalid" };
+      const rows = await db.query(`update business set alert_threshold = $2 where slug = $1 returning id`, [
+        businessSlug,
+        threshold,
+      ]);
+      return { kind: rows.length ? "ok" : "business_not_found" };
+    },
+
+    async getOwnerStats(businessSlug) {
+      const [business] = await db.query<{
+        id: string;
+        timezone: string;
+        alert_threshold: number;
+        sms_monthly_cap: number;
+      }>(`select id, timezone, alert_threshold, sms_monthly_cap from business where slug = $1`, [businessSlug]);
+      if (!business) return null;
+      const [served] = await db.query<{ count: number }>(
+        `select count(t.id)::int as count from queue_day q join ticket t on t.queue_day_id = q.id
+          where q.business_id = $1 and q.day = $2 and t.status = 'served'`,
+        [business.id, dayIn(business.timezone, clock.now())],
+      );
+      return {
+        servedToday: served?.count ?? 0,
+        smsThisMonth: await this.smsSentThisMonth(businessSlug),
+        smsMonthlyCap: business.sms_monthly_cap,
+        alertThreshold: business.alert_threshold,
+      };
     },
 
     async smsSentThisMonth(businessSlug) {

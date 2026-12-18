@@ -288,3 +288,36 @@ html, body {
 .button-danger { background: #b91c1c; color: #fff; }
 .button-danger:hover { background: #991b1b; }
 .stack { display: flex; flex-direction: column; gap: var(--space-lg); }
+
+/* Owner settings */
+.field-ok { color: #065f46; font-weight: 600; }
+.of { font-size: 1rem; font-weight: 600; color: var(--color-muted-foreground); }
+.meter { height: 0.5rem; background: #d1fae5; border-radius: 999px; overflow: hidden; margin-top: var(--space-sm); }
+.meter span { display: block; height: 100%; background: var(--color-primary); }
+.link-list { display: flex; flex-direction: column; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.link-row {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 3.25rem; padding: 0 var(--space-md);
+  color: var(--color-primary); font-weight: 600; text-decoration: none;
+}
+.link-row + .link-row { border-top: 1px solid var(--color-border); }
+.link-row::after { content: "›"; font-size: 1.5rem; color: var(--color-muted-foreground); }
+.panel { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-lg); }
+.panel-title { font-size: 1.125rem; margin-bottom: var(--space-md); }
+
+/* Printable QR poster (A4) */
+.poster { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); color: #000; }
+.poster-brand { font-weight: 800; color: var(--color-primary); font-size: 1.25rem; }
+.poster-business { font-size: 2rem; }
+.poster-title { font-size: 1.5rem; font-weight: 800; }
+.poster-title-tl { font-size: 1.125rem; font-weight: 600; color: #333; }
+.poster-qr { width: min(100%, 22rem); }
+.poster-qr svg { width: 100%; height: auto; display: block; }
+.poster-steps { text-align: left; font-size: 1.05rem; padding-left: 1.5rem; display: flex; flex-direction: column; gap: var(--space-xs); }
+.poster-url { font-weight: 600; word-break: break-all; }
+@media print {
+  .no-print { display: none !important; }
+  html, body { background: #fff; }
+  .shell { max-width: none; padding: 1.5cm; }
+  .poster-qr { width: 12cm; }
+}

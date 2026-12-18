@@ -12,6 +12,8 @@ A virtual queue for small businesses. Customers scan a QR code, get a number, an
 
 Push notifications are optional: run `npm run vapid-keys`, paste the three lines into `.env.local`, and restart. Customers then see "Notify me when the line moves" on their ticket page. (On iPhone, push only works after adding the page to the Home Screen.)
 
+Give the shop owner a login with `npm run set-owner -- kuya-barbers owner@example.com "a long password"`; they sign in at `/owner`.
+
 Change a Staff PIN with `npm run set-staff-pin -- kuya-barbers 123456`.
 
 The scripts read `.env.local` automatically (Node 22 or newer).
