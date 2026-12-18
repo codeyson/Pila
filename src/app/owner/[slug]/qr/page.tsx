@@ -5,6 +5,7 @@ import { qrSvg } from "@/lib/qr";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { BackLink } from "@/components/back-link";
+import { TicketIcon } from "@/components/icons";
 import { PrintButton } from "../../forms";
 
 export default function QrPosterPage({ params }: PageProps<"/owner/[slug]/qr">) {
@@ -27,7 +28,10 @@ async function QrPoster({ params }: { params: PageProps<"/owner/[slug]/qr">["par
   return (
     <div className="poster">
       <BackLink href={`/owner/${encodeURIComponent(slug)}`} label="Dashboard" className="no-print" />
-      <p className="poster-brand">Pila</p>
+      <p className="poster-brand">
+        <TicketIcon />
+        Pila
+      </p>
       <h1 className="poster-business">{business.name}</h1>
       <p className="poster-title">Skip the line. Scan to get a number.</p>
       <p className="poster-title-tl">Hindi na kailangang pumila. I-scan para kumuha ng numero.</p>

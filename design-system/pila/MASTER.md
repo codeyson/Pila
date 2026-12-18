@@ -228,3 +228,18 @@ Decided when applying this system to the customer pages. Contrast ratios were ch
 - **Touch:** buttons at least 48px tall, full width on phones.
 - **Motion:** state changes animate 150–250ms and are disabled under `prefers-reduced-motion`.
 - **Icons:** inline SVG only, never emoji.
+
+---
+
+## Hallmark restyle (2026-12-18, overrides the type, background and component rules above)
+
+Built with the Hallmark skill (`.claude/skills/hallmark`). Fred chose the theme **Coral** (first build used Furrow). The Pila brand is kept. The tokens live at the top of `src/app/globals.css`, under the Hallmark stamp.
+
+- **Warm grey paper and cotton stock:** background `oklch(97% 0.006 55)`, cards and the Ticket on cotton `oklch(98.8% 0.0045 80)` with a generated texture (`public/textures/cotton.svg`, `felt.svg`), warm ink `oklch(21% 0.012 38)`, muted `oklch(47% 0.013 45)`.
+- **One light from the left:** every paper object has a lit top edge, a shaded bottom edge and a shadow falling right (`--edge-stock`, `--cast-stock`). No borders around cards.
+- **Brand colours unchanged:** green `#047857` for every primary action, orange `#C2410C` only for "your turn". Coral's ink primary is not used. Focus rings are deep coral.
+- **Type:** General Sans 400/500/600 throughout, loaded from Fontshare at runtime (next/font can't self-host it). Geist Mono only for figures people copy (links, PINs, phone inputs, dates, the countdown). Labels are sentence case, never uppercase.
+- **The signature is the Ticket:** a cotton stub with a warm-black head ("Your number", the day), the Number set huge, a perforated tear line, and cells below. It turns orange when it's your turn. The Staff screen uses the same stub.
+- **Keys:** letterpress cards, 8px radius, 56px tall in the app (52px on the home page). They lift 1px on hover and press 1px when tapped. The language switch is a groove with a cotton card riding in it.
+- **Owner page:** one column on a phone, two from 60rem. **TV:** the warm-black board with cotton type. **Home:** the hero on a felt desk; the price on the black board.
+- **Checks:** `node .claude/skills/hallmark/scripts/sloplint.mjs src/app/globals.css --url <route>` (needs `puppeteer-core` and `CHROME_PATH`); keep it at 0 FAIL.

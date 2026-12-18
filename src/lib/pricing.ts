@@ -1,2 +1,5 @@
 /** The Pila plan (CONTEXT.md: Business model). */
-export const PRICE_LINE = "₱399 a month with 300 SMS";
+export { TRIAL_DAYS } from "@/queue/access";
+export const PRICE_PESOS = 399;
+export const SMS_PER_MONTH = 300;
+export const PRICE_LINE = `₱${PRICE_PESOS} a month with ${SMS_PER_MONTH} SMS`;

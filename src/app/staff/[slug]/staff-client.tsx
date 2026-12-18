@@ -69,18 +69,28 @@ export function StaffScreen({
 
   return (
     <>
-      <section className="card" aria-label="Now serving">
-        <p className="label">Now serving</p>
-        {status.nowServing === null ? (
-          <p className="idle">Nobody right now. Tap Call next.</p>
-        ) : (
-          <p className="number">{status.nowServing}</p>
-        )}
+      <section className="ticket" aria-label="Now serving">
+        <header className="ticket-head">
+          <span>Now serving</span>
+        </header>
+        <div className="ticket-body">
+          {status.nowServing === null ? (
+            <p className="idle">Nobody right now. Tap Call next.</p>
+          ) : (
+            <p className="number">{status.nowServing}</p>
+          )}
+        </div>
+        <dl className="ticket-cells">
+          <div>
+            <dt>Waiting</dt>
+            <dd>{status.waitingCount}</dd>
+          </div>
+          <div>
+            <dt>Line</dt>
+            <dd>{status.locked ? "Paused" : status.isOpen ? "Open" : "Closed"}</dd>
+          </div>
+        </dl>
       </section>
-      <div className="stat">
-        <span className="label">Waiting</span>
-        <strong>{status.waitingCount}</strong>
-      </div>
       <button
         className="button button-xl"
         type="button"

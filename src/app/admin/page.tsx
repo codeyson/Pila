@@ -46,7 +46,7 @@ async function AdminContent() {
   const businesses = await getAdmin().listBusinesses();
   const waiting = businesses.filter((b) => !b.approved).length;
   return (
-    <>
+    <div className="admin">
       <div className="topbar">
         <Brand />
         <form action={signOutAdmin}>
@@ -96,6 +96,6 @@ async function AdminContent() {
           </details>
         </section>
       ))}
-    </>
+    </div>
   );
 }
