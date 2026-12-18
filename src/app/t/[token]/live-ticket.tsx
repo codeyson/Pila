@@ -37,6 +37,15 @@ const tone: Record<TicketView["status"], "normal" | "attention" | "done"> = {
   left: "done",
 };
 
+/** The Ticket's day, e.g. "Dec 18", so a customer can tell today's Ticket from an old one. */
+function ticketDay(day: string, lang: Lang) {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(lang === "tl" ? "fil-PH" : "en-PH", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 const finished = new Set<TicketView["status"]>(["served", "expired", "left"]);
 
 export function LiveTicket({ token, initial, lang }: { token: string; initial: TicketView; lang: Lang }) {
@@ -78,9 +87,26 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
 
   return (
     <>
-      <section className="card" data-tone={tone[ticket.status]} aria-label={t.yourNumber}>
-        <p className="label">{t.yourNumber}</p>
-        <p className="number">{ticket.number}</p>
+      <section className="ticket" data-tone={tone[ticket.status]} aria-label={t.yourNumber}>
+        <header className="ticket-head">
+          <span>{t.yourNumber}</span>
+          <span className="figure">{ticketDay(ticket.day, lang)}</span>
+        </header>
+        <div className="ticket-body">
+          <p className="number">{ticket.number}</p>
+        </div>
+        {ticket.status === "waiting" && (
+          <dl className="ticket-cells">
+            <div>
+              <dt>{t.nowServing}</dt>
+              <dd>{ticket.nowServing ?? "–"}</dd>
+            </div>
+            <div>
+              <dt>{t.aheadOfYou}</dt>
+              <dd>{ticket.peopleAhead}</dd>
+            </div>
+          </dl>
+        )}
       </section>
       <p className="status" role="status" aria-atomic="true">
         {statusMessage(ticket, t)}
@@ -98,18 +124,6 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
         <p className="status" role="alert">
           {t.tooLate}
         </p>
-      )}
-      {ticket.status === "waiting" && (
-        <div className="stats">
-          <div className="stat">
-            <span className="label">{t.nowServing}</span>
-            <strong>{ticket.nowServing ?? "–"}</strong>
-          </div>
-          <div className="stat">
-            <span className="label">{t.aheadOfYou}</span>
-            <strong>{ticket.peopleAhead}</strong>
-          </div>
-        </div>
       )}
       {ticket.status === "waiting" && <NotifyButton token={token} lang={lang} />}
       {canLeave && (
@@ -164,7 +178,7 @@ function Countdown({ until, label }: { until: string; label: string }) {
   const minutes = Math.floor(left / 60000);
   const seconds = Math.floor((left % 60000) / 1000);
   return (
-    <p className="lead" style={{ textAlign: "center" }}>
+    <p className="time-left">
       {label}{" "}
       <strong className="countdown">
         {minutes}:{String(seconds).padStart(2, "0")}

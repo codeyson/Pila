@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { io } from "next/cache";
-import { Brand } from "@/components/icons";
+import { Brand, CheckIcon } from "@/components/icons";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { renameSlug, signOutOwner, updateAlertThreshold, updateStaffPin } from "../actions";
@@ -43,6 +43,8 @@ async function Owner({
         </form>
       </div>
       <h1 className="business">{business.name}</h1>
+      <div className="dash">
+      <div className="dash-main">
       <SubscriptionNotice access={stats.access} />
       {stats.checklist && (
         <section className="panel stack" aria-labelledby="get-started">
@@ -92,11 +94,13 @@ async function Owner({
         <Link href={`/display/${slug}`} className="link-row">Open the TV display</Link>
         <Link href={`/q/${slug}`} className="link-row">Open the customer page</Link>
       </nav>
+      </div>
 
+      <div className="dash-side">
       <section className="panel">
         <h2 className="panel-title">SMS alert</h2>
         {!stats.approved && (
-          <p className="notice">
+          <p className="note">
             SMS turns on once Pila approves your business. Until then, customers get phone notifications only. We&apos;ll
             message you on your mobile number soon.
           </p>
@@ -113,6 +117,8 @@ async function Owner({
         <h2 className="panel-title">Shop link</h2>
         <SlugForm action={renameSlug.bind(null, slug)} current={slug} host={(await baseUrl()).replace(/^https?:\/\//, "")} />
       </section>
+      </div>
+      </div>
     </>
   );
 }
@@ -120,7 +126,7 @@ async function Owner({
 function ChecklistItem({ done, children }: { done: boolean; children: React.ReactNode }) {
   return (
     <li data-done={done}>
-      <span className="tick" aria-hidden="true">{done ? "✓" : ""}</span>
+      <span className="tick" aria-hidden="true">{done ? <CheckIcon /> : null}</span>
       <span className="step">
         {children}
         <span className="sr-only">{done ? " (done)" : " (to do)"}</span>

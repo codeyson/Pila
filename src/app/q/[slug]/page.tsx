@@ -42,8 +42,10 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
     return (
       <div lang={lang} className="stack">
         {header}
-        <section className="card" data-tone="done">
-          <p className="status">{t.closedTitle}</p>
+        <section className="ticket" data-tone="done">
+          <div className="ticket-body">
+            <p className="status">{t.closedTitle}</p>
+          </div>
         </section>
         <p className="lead">{t.closedLead}</p>
       </div>

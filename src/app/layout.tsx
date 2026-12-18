@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Red_Hat_Display, Red_Hat_Mono, Red_Hat_Text } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// Hallmark's Furrow type: Red Hat Display for heads and Numbers, Red Hat Text for reading, Red Hat Mono for links and times.
+const display = Red_Hat_Display({ subsets: ["latin"], weight: ["600"], variable: "--font-rh-display", display: "swap" });
+const text = Red_Hat_Text({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-rh-text", display: "swap" });
+const mono = Red_Hat_Mono({ subsets: ["latin"], weight: ["500"], variable: "--font-rh-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Pila",
@@ -12,12 +15,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#ECFDF5",
+  themeColor: "#F6F2EA",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable}`}>
       <body>
         <main className="shell">{children}</main>
       </body>
