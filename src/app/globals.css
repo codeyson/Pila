@@ -1,0 +1,155 @@
+/* Tokens from design-system/pila/MASTER.md ("Pila Adjustments" win). */
+:root {
+  --color-primary: #047857;
+  --color-on-primary: #ffffff;
+  --color-attention: #c2410c;
+  --color-on-attention: #ffffff;
+  --color-background: #ecfdf5;
+  --color-foreground: #064e3b;
+  --color-card: #ffffff;
+  --color-muted-foreground: #475569;
+  --color-border: #a7f3d0;
+  --color-ring: #059669;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+  --shadow-sm: 0 1px 2px rgba(6, 78, 59, 0.06);
+  --shadow-md: 0 4px 12px rgba(6, 78, 59, 0.08);
+
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  max-width: 28rem;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: var(--space-xl) var(--space-md) calc(var(--space-xl) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--color-primary);
+}
+.brand svg { width: 1.5rem; height: 1.5rem; }
+
+.business { font-size: 1.625rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.lead { color: var(--color-muted-foreground); }
+
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-xl) var(--space-lg);
+  text-align: center;
+  transition: background-color 200ms var(--ease), color 200ms var(--ease), border-color 200ms var(--ease);
+}
+.card[data-tone="attention"] {
+  background: var(--color-attention);
+  border-color: var(--color-attention);
+  color: var(--color-on-attention);
+}
+.card[data-tone="attention"] .label { color: inherit; opacity: 0.9; }
+.card[data-tone="done"] { opacity: 0.7; box-shadow: none; }
+
+.label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted-foreground);
+}
+.number {
+  font-size: clamp(5rem, 28vw, 7.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin-top: var(--space-sm);
+}
+
+.status { font-size: 1.125rem; font-weight: 600; text-align: center; text-wrap: balance; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.stat {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md);
+  text-align: center;
+}
+.stat strong { display: block; font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 3.5rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: var(--space-md) var(--space-lg);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition: transform 150ms var(--ease), background-color 200ms var(--ease);
+}
+.button:hover { background: #065f46; }
+.button:active { transform: scale(0.98); }
+.button:disabled { cursor: progress; opacity: 0.75; }
+
+.spinner {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hint {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+  font-size: 0.9375rem;
+  color: var(--color-muted-foreground);
+}
+.hint svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.125rem; color: var(--color-primary); }
+
+:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0ms !important; transition-duration: 0ms !important; }
+}
