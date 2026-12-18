@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import type { Db } from "@/db/db";
+import type { Notifier } from "@/notify/notifier";
 import { dayIn } from "./day";
+import { normalizePhMobile } from "./phone";
 
 /**
  * The Queue module holds every Queue rule (see CONTEXT.md). Pages and scripts
@@ -16,6 +18,7 @@ export interface Clock {
 export type JoinResult =
   | { kind: "joined"; number: number; token: string; day: string }
   | { kind: "closed" }
+  | { kind: "invalid_phone" }
   | { kind: "business_not_found" };
 
 export interface TicketView {
@@ -78,7 +81,8 @@ export interface NewBusiness {
 export interface Queue {
   createBusiness(business: NewBusiness): Promise<{ id: string; slug: string }>;
   findBusiness(slug: string): Promise<Business | null>;
-  join(businessSlug: string): Promise<JoinResult>;
+  /** Gives the Customer a Ticket. A phone number (optional) gets them the one SMS alert. */
+  join(businessSlug: string, options?: { phone?: string }): Promise<JoinResult>;
   getTicket(token: string): Promise<TicketView | null>;
   /** Serves the called Ticket and calls the lowest waiting Number, atomically. */
   callNext(businessSlug: string): Promise<CallNextResult>;
@@ -92,7 +96,8 @@ export interface Queue {
   undoLastCall(businessSlug: string): Promise<UndoResult>;
   /** Opens or closes today's Queue for new joins. Tomorrow starts open. */
   setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "business_not_found" }>;
-  /** Expires Tickets left unfinished from earlier days. Returns how many. */
+  smsSentThisMonth(businessSlug: string): Promise<number>;
+  /** Expires Tickets left unfinished from earlier days and deletes their phone numbers. Returns how many expired. */
   expireLeftoverTickets(): Promise<number>;
 }
 
@@ -122,11 +127,84 @@ async function lockToday(tx: Tx, businessSlug: string, now: Date) {
   return { queueDayId: queueDay?.id ?? null };
 }
 
+interface DueSms {
+  to: string;
+  message: string;
+}
+
+export function alertMessage(number: number, peopleAhead: number, businessName: string): string {
+  const where = `Bumalik na sa ${businessName}.`;
+  return peopleAhead === 0
+    ? `Pila: #${number}, ikaw na ang susunod! ${where}`
+    : `Pila: #${number}, ${peopleAhead} na lang bago ka! ${where}`;
+}
+
+/**
+ * Finds waiting Tickets with a phone number that are now within the Alert
+ * threshold and haven't had their SMS, up to the monthly cap, and marks them
+ * sent in the same transaction. That marking is what guarantees one SMS per
+ * Ticket, even when calls happen fast or a send is retried.
+ */
+async function claimDueSms(tx: Tx, queueDayId: string, now: Date): Promise<DueSms[]> {
+  const [business] = await tx.query<{
+    id: string;
+    name: string;
+    alert_threshold: number;
+    sms_monthly_cap: number;
+    timezone: string;
+  }>(
+    `select b.id, b.name, b.alert_threshold, b.sms_monthly_cap, b.timezone
+       from queue_day q join business b on b.id = q.business_id where q.id = $1`,
+    [queueDayId],
+  );
+  const [{ sent }] = await tx.query<{ sent: number }>(
+    `select count(*)::int as sent from ticket t join queue_day q on q.id = t.queue_day_id
+      where q.business_id = $1 and t.sms_sent_at is not null
+        and date_trunc('month', t.sms_sent_at at time zone $2) = date_trunc('month', $3::timestamptz at time zone $2)`,
+    [business.id, business.timezone, now],
+  );
+  const room = business.sms_monthly_cap - sent;
+  if (room <= 0) return [];
+
+  const due = await tx.query<{ id: string; number: number; phone: string; ahead: number }>(
+    `with line as (
+       select id, number, phone, sms_sent_at,
+              (row_number() over (order by returned_at nulls last, number) - 1)::int as ahead
+         from ticket where queue_day_id = $1 and status = 'waiting')
+     select id, number, phone, ahead from line
+      where ahead <= $2 and phone is not null and sms_sent_at is null
+      order by ahead limit $3`,
+    [queueDayId, business.alert_threshold, room],
+  );
+  if (due.length === 0) return [];
+  await tx.query(`update ticket set sms_sent_at = $2 where id = any($1::uuid[])`, [due.map((d) => d.id), now]);
+  return due.map((d) => ({ to: d.phone, message: alertMessage(d.number, d.ahead, business.name) }));
+}
+
 function newToken(): string {
   return randomBytes(18).toString("base64url");
 }
 
-export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
+const silentNotifier: Notifier = { async sms() {} };
+
+export function createQueue({
+  db,
+  clock,
+  notifier = silentNotifier,
+}: {
+  db: Db;
+  clock: Clock;
+  notifier?: Notifier;
+}): Queue {
+  /** Sends after the transaction commits; a failed send is logged, never retried. */
+  async function send(due: DueSms[]) {
+    await Promise.all(
+      due.map((sms) =>
+        notifier.sms(sms.to, sms.message).catch((error) => console.error("SMS failed", error)),
+      ),
+    );
+  }
+
   return {
     async createBusiness({ slug, name, alertThreshold = 3, timezone = "Asia/Manila" }) {
       const [row] = await db.query<{ id: string; slug: string }>(
@@ -145,20 +223,25 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
       return row ?? null;
     },
 
-    async join(businessSlug) {
-      return db.transaction(async (tx) => {
+    async join(businessSlug, options = {}) {
+      let phone: string | null = null;
+      if (options.phone?.trim()) {
+        phone = normalizePhMobile(options.phone);
+        if (!phone) return { kind: "invalid_phone" };
+      }
+      const { result, due } = await db.transaction(async (tx) => {
         const [business] = await tx.query<{ id: string; timezone: string }>(
           `select id, timezone from business where slug = $1`,
           [businessSlug],
         );
-        if (!business) return { kind: "business_not_found" } as const;
+        if (!business) return { result: { kind: "business_not_found" } as const, due: [] };
 
         const day = dayIn(business.timezone, clock.now());
         const [existing] = await tx.query<{ is_open: boolean }>(
           `select is_open from queue_day where business_id = $1 and day = $2`,
           [business.id, day],
         );
-        if (existing && !existing.is_open) return { kind: "closed" } as const;
+        if (existing && !existing.is_open) return { result: { kind: "closed" } as const, due: [] };
         // One atomic upsert both creates today's Queue day and claims the next
         // Number, so two people joining at once can't get the same Number.
         const [queueDay] = await tx.query<{ id: string; last_number: number }>(
@@ -171,19 +254,24 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
 
         const token = newToken();
         await tx.query(
-          `insert into ticket (queue_day_id, number, token, created_at) values ($1, $2, $3, $4)`,
-          [queueDay.id, queueDay.last_number, token, clock.now()],
+          `insert into ticket (queue_day_id, number, token, phone, created_at) values ($1, $2, $3, $4, $5)`,
+          [queueDay.id, queueDay.last_number, token, phone, clock.now()],
         );
-        return { kind: "joined", number: queueDay.last_number, token, day } as const;
+        return {
+          result: { kind: "joined", number: queueDay.last_number, token, day } as const,
+          due: await claimDueSms(tx, queueDay.id, clock.now()),
+        };
       });
+      await send(due);
+      return result;
     },
 
     async callNext(businessSlug) {
-      return db.transaction(async (tx) => {
+      const { result, due } = await db.transaction(async (tx) => {
         const now = clock.now();
         const today = await lockToday(tx, businessSlug, now);
-        if (!today) return { kind: "business_not_found" } as const;
-        if (!today.queueDayId) return { kind: "empty" } as const;
+        if (!today) return { result: { kind: "business_not_found" } as const, due: [] };
+        if (!today.queueDayId) return { result: { kind: "empty" } as const, due: [] };
 
         await tx.query(
           `update ticket set status = 'served', served_at = $2 where queue_day_id = $1 and status = 'called'`,
@@ -198,8 +286,13 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
             returning number`,
           [today.queueDayId, now],
         );
-        return called ? ({ kind: "called", number: called.number } as const) : ({ kind: "empty" } as const);
+        return {
+          result: called ? ({ kind: "called", number: called.number } as const) : ({ kind: "empty" } as const),
+          due: await claimDueSms(tx, today.queueDayId, now),
+        };
       });
+      await send(due);
+      return result;
     },
 
     async skip(businessSlug) {
@@ -298,6 +391,20 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
       return { kind: "ok" };
     },
 
+    async smsSentThisMonth(businessSlug) {
+      const [row] = await db.query<{ sent: number }>(
+        `select count(t.id)::int as sent
+           from business b
+           join queue_day q on q.business_id = b.id
+           join ticket t on t.queue_day_id = q.id
+          where b.slug = $1 and t.sms_sent_at is not null
+            and date_trunc('month', t.sms_sent_at at time zone b.timezone)
+                = date_trunc('month', $2::timestamptz at time zone b.timezone)`,
+        [businessSlug, clock.now()],
+      );
+      return row?.sent ?? 0;
+    },
+
     async expireLeftoverTickets() {
       const rows = await db.query(
         `update ticket t set status = 'expired'
@@ -306,6 +413,14 @@ export function createQueue({ db, clock }: { db: Db; clock: Clock }): Queue {
             and t.status in ('waiting', 'called', 'skipped')
             and q.day < ($1::timestamptz at time zone b.timezone)::date
           returning t.id`,
+        [clock.now()],
+      );
+      // Phone numbers are only kept for the day the Customer waited (privacy notice).
+      await db.query(
+        `update ticket t set phone = null
+           from queue_day q, business b
+          where t.queue_day_id = q.id and q.business_id = b.id and t.phone is not null
+            and q.day < ($1::timestamptz at time zone b.timezone)::date`,
         [clock.now()],
       );
       return rows.length;

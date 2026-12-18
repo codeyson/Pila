@@ -4,7 +4,7 @@ import { io } from "next/cache";
 import { getQueue } from "@/queue/server";
 import { Brand, BellIcon } from "@/components/icons";
 import { joinQueue } from "./actions";
-import { JoinButton, ResumeTicket } from "./join-client";
+import { JoinForm, ResumeTicket } from "./join-client";
 
 // The page the Join QR opens. Joining is a button, not the page load itself,
 // so link previews and double scans don't create Tickets.
@@ -47,9 +47,7 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
         Get a number and you don&apos;t have to stay in line. Sit down, run an errand, and come
         back when it&apos;s almost your turn.
       </p>
-      <form action={joinQueue.bind(null, business.slug)}>
-        <JoinButton />
-      </form>
+      <JoinForm action={joinQueue.bind(null, business.slug)} />
       <p className="hint">
         <BellIcon />
         Your ticket page shows how many people are ahead of you and tells you when to come back.

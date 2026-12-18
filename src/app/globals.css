@@ -203,3 +203,6 @@ html, body {
 .badge { font-weight: 700; padding: var(--space-xs) var(--space-md); border-radius: 999px; font-size: 0.9375rem; }
 .badge-open { background: #d1fae5; color: #065f46; }
 .badge-closed { background: #ffedd5; color: #9a3412; }
+.input-text { font-size: 1.125rem; letter-spacing: normal; text-align: left; }
+.field-help { font-size: 0.875rem; color: var(--color-muted-foreground); }
+.optional { font-weight: 400; color: var(--color-muted-foreground); }
