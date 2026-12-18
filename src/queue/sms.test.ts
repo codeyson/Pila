@@ -18,6 +18,11 @@ beforeEach(async () => {
   await queue.createBusiness({ slug, name: "Kuya's Barbershop", alertThreshold: 2 });
 });
 
+/** Three Customers without a phone, so the next one joins beyond the threshold of 2. */
+async function fillLine() {
+  for (let i = 0; i < 3; i++) await join();
+}
+
 async function join(phone?: string) {
   const result = await queue.join(slug, { phone });
   if (result.kind !== "joined") throw new Error(`expected to join, got ${result.kind}`);
@@ -40,17 +45,23 @@ describe("the one SMS alert", () => {
     expect(notifier.sent).toHaveLength(1);
   });
 
-  it("texts right away when someone joins already within the threshold", async () => {
+  it("doesn't text someone who joins already within the threshold; texts them when they're next", async () => {
     await join();
-    await join("09171234567");
+    await join();
+    await join("09171234567"); // #3: 2 ahead, threshold 2, their screen already says so
+    expect(notifier.sent).toEqual([]);
+    await queue.callNext(slug); // 1 ahead
+    expect(notifier.sent).toEqual([]);
+    await queue.callNext(slug); // next
     expect(notifier.sent).toEqual([
-      { to: "+639171234567", message: "Pila: #2, 1 na lang bago ka! Bumalik na sa Kuya's Barbershop." },
+      { to: "+639171234567", message: "Pila: #3, ikaw na ang susunod! Bumalik na sa Kuya's Barbershop." },
     ]);
   });
 
-  it("says 'ikaw na ang susunod' when nobody is ahead", async () => {
+  it("never texts someone who joins an empty line", async () => {
     await join("09171234567");
-    expect(notifier.sent[0].message).toBe("Pila: #1, ikaw na ang susunod! Bumalik na sa Kuya's Barbershop.");
+    await queue.callNext(slug);
+    expect(notifier.sent).toEqual([]);
   });
 
   it("never texts a Customer who gave no phone number", async () => {
@@ -66,22 +77,30 @@ describe("the one SMS alert", () => {
 
   it("stops texting once the Business reaches its monthly SMS cap", async () => {
     await db.query(`update business set sms_monthly_cap = 2 where slug = $1`, [slug]);
+    await fillLine();
     await join("09170000001");
     await join("09170000002");
-    await join("09170000003"); // within threshold too, but over the cap
+    await join("09170000003");
+    for (let i = 0; i < 4; i++) await queue.callNext(slug); // all three reach the threshold, the last over the cap
     expect(notifier.sent.map((s) => s.to)).toEqual(["+639170000001", "+639170000002"]);
   });
 
   it("counts the cap per calendar month in Manila", async () => {
     await db.query(`update business set sms_monthly_cap = 1 where slug = $1`, [slug]);
+    await fillLine();
     await join("09170000001");
+    await queue.callNext(slug);
     now = new Date("2027-02-01T01:00:00Z");
+    await fillLine();
     await join("09170000002");
+    await queue.callNext(slug);
     expect(notifier.sent).toHaveLength(2);
   });
 
   it("deletes phone numbers at the midnight reset but keeps the month's SMS count", async () => {
+    await fillLine();
     await join("09170000001");
+    await queue.callNext(slug);
     now = new Date("2027-01-10T16:05:00Z");
     await queue.expireLeftoverTickets();
     const [row] = await db.query<{ phones: number }>(`select count(phone)::int as phones from ticket`);
@@ -90,8 +109,11 @@ describe("the one SMS alert", () => {
   });
 
   it("reports how many SMS were sent this month", async () => {
+    await fillLine();
     await join("09170000001");
     await join("09170000002");
+    await queue.callNext(slug);
+    await queue.callNext(slug);
     expect(await queue.smsSentThisMonth(slug)).toBe(2);
   });
 });
@@ -114,7 +136,9 @@ describe("Owner settings and stats", () => {
   it("changing the Alert threshold changes when the SMS fires", async () => {
     expect(await queue.setAlertThreshold(slug, 0)).toEqual({ kind: "ok" });
     await join();
-    await join("09171234567"); // 1 ahead, threshold 0
+    await join();
+    await join("09171234567"); // 2 ahead, threshold 0
+    await queue.callNext(slug);
     expect(notifier.sent).toEqual([]);
     await queue.callNext(slug);
     expect(notifier.sent).toHaveLength(1);
@@ -128,12 +152,11 @@ describe("Owner settings and stats", () => {
   });
 
   it("shows today's served count, this month's SMS against the cap, and the settings", async () => {
-    await join("09170000001");
-    await join();
-    await join();
+    await fillLine();
+    await join("09170000001"); // #4
     await queue.callNext(slug);
     await queue.callNext(slug);
-    await queue.callNext(slug); // #1 and #2 served, #3 called
+    await queue.callNext(slug); // #1 and #2 served, #3 called, #4 texted
     expect(await queue.getOwnerStats(slug)).toEqual({
       servedToday: 2,
       smsThisMonth: 1,

@@ -31,7 +31,7 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 
 - **Push**: Sent each time a Number is called, if the Customer allowed browser notifications. Free, but unreliable on iPhones and when the page is closed.
 - **Notifier**: The part that delivers messages to phones. The Queue module decides when an SMS is due; the Notifier only sends. Until an SMS provider is chosen, it logs instead of sending.
-- **SMS**: Exactly one per Ticket, sent when the Alert threshold is reached. It's only sent if the Customer entered a phone number. A phone number is optional and comes with a privacy notice (Data Privacy Act). Phone numbers are deleted at the midnight reset. Each Business has a monthly SMS cap (300 by default).
+- **SMS**: Exactly one per Ticket, sent when the Alert threshold is reached. Someone who joins already within the threshold gets it when they're next instead (never at the moment they join). It's only sent if the Customer entered a phone number. A phone number is optional and comes with a privacy notice (Data Privacy Act). Phone numbers are deleted at the midnight reset. Each Business has a monthly SMS cap (300 by default).
 - The SMS text is short Taglish. The customer page is in English with a Tagalog option.
 
 ## Business model (pilot)

@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { customerText, type Lang } from "@/i18n/customer";
-import { readTodaysTicket } from "@/lib/remembered-ticket";
+import { forgetTicket, readTodaysTicket } from "@/lib/remembered-ticket";
 import type { JoinState } from "./actions";
 
 export function JoinForm({
@@ -53,7 +53,24 @@ export function ResumeTicket({ slug, timezone }: { slug: string; timezone: strin
   const router = useRouter();
   useEffect(() => {
     const today = readTodaysTicket(slug, timezone);
-    if (today) router.replace(`/t/${today.token}`);
+    if (!today) return;
+    // Only go back to a Ticket that is still in line. After being served, leaving
+    // or expiring, scanning the QR again must give a new number.
+    let cancelled = false;
+    fetch(`/api/tickets/${encodeURIComponent(today.token)}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((ticket: { status?: string } | null) => {
+        if (cancelled) return;
+        if (ticket && ["waiting", "called", "skipped"].includes(ticket.status ?? "")) {
+          router.replace(`/t/${today.token}`);
+        } else if (ticket) {
+          forgetTicket(slug);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [router, slug, timezone]);
   return null;
 }

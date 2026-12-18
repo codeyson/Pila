@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
-import { Brand, BookmarkIcon } from "@/components/icons";
+import { Brand } from "@/components/icons";
 import { LangToggle } from "@/components/lang-toggle";
 import { customerText } from "@/i18n/customer";
 import { getLang } from "@/i18n/server";
@@ -34,10 +34,6 @@ async function Ticket({ params }: { params: PageProps<"/t/[token]">["params"] })
       </div>
       <h1 className="business">{ticket.businessName}</h1>
       <LiveTicket token={token} initial={ticket} lang={lang} />
-      <p className="hint">
-        <BookmarkIcon />
-        {t.bookmarkHint}
-      </p>
     </div>
   );
 }
