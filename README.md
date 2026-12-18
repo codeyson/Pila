@@ -14,6 +14,8 @@ Push notifications are optional: run `npm run vapid-keys`, paste the three lines
 
 Give the shop owner a login with `npm run set-owner -- kuya-barbers owner@example.com "a long password"`; they sign in at `/owner`.
 
+Shops can also sign up on their own at `/signup` (14-day free Trial, SMS off until approved). Set `ADMIN_PASSWORD` to open the Pila team's Admin page at `/admin`, where you Approve businesses (turns SMS on), mark GCash payments (+30 days), reset forgotten Owner passwords and delete businesses. Optionally set `PILA_PAYMENT_NOTE` (e.g. your GCash number) to show Owners how to pay. Businesses made with `create-business` are Approved and never lock.
+
 Change a Staff PIN with `npm run set-staff-pin -- kuya-barbers 123456`.
 
 The scripts read `.env.local` automatically (Node 22 or newer).
