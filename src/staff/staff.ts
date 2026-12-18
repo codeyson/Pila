@@ -15,6 +15,7 @@ export interface Staff {
   signIn(businessSlug: string, pin: string): Promise<SignInResult<object>>;
   /** The slug of the Business a session belongs to, or null if it isn't valid. */
   businessFor(sessionToken: string): Promise<string | null>;
+  signOut(sessionToken: string): Promise<void>;
 }
 
 export function createStaff({ db, now = () => new Date() }: { db: Db; now?: () => Date }): Staff {
@@ -53,6 +54,10 @@ export function createStaff({ db, now = () => new Date() }: { db: Db; now?: () =
         now(),
       ]);
       return { kind: "ok", token };
+    },
+
+    async signOut(sessionToken) {
+      await db.query(`delete from staff_session where token = $1`, [sessionToken]);
     },
 
     async businessFor(sessionToken) {

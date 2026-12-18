@@ -56,7 +56,7 @@ async function Owner({ params }: { params: PageProps<"/owner/[slug]">["params"] 
         <Link href={`/owner/${slug}/qr`} className="link-row">Print your QR code poster</Link>
         <Link href={`/staff/${slug}`} className="link-row">Open the Staff screen</Link>
         <Link href={`/display/${slug}`} className="link-row">Open the TV display</Link>
-        <Link href={`/q/${slug}`} className="link-row">Open the customer page (what the QR code opens)</Link>
+        <Link href={`/q/${slug}`} className="link-row">Open the customer page</Link>
       </nav>
 
       <section className="panel">

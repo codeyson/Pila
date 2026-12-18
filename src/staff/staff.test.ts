@@ -89,4 +89,12 @@ describe("Staff PIN", () => {
     now = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
     expect(await staff.businessFor(session.token)).toBeNull();
   });
+
+  it("signs one phone out", async () => {
+    await staff.setPin("kuya-barbers", "482913");
+    const session = await staff.signIn("kuya-barbers", "482913");
+    if (session.kind !== "ok") throw new Error("expected sign-in");
+    await staff.signOut(session.token);
+    expect(await staff.businessFor(session.token)).toBeNull();
+  });
 });
