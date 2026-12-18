@@ -20,6 +20,7 @@ async function QrPoster({ params }: { params: PageProps<"/owner/[slug]/qr">["par
   if ((await currentOwnerBusiness()) !== slug) redirect("/owner");
   const business = await getQueue().findBusiness(slug);
   if (!business) notFound();
+  await getQueue().markPosterOpened(slug); // A Get started step.
   const joinUrl = `${await baseUrl()}/q/${slug}`;
   const svg = await qrSvg(joinUrl, "#000000");
 

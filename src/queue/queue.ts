@@ -80,6 +80,14 @@ export interface OwnerStats {
   approved: boolean;
   /** Trial and payment status today. */
   access: Access;
+  /** The Get started checklist, or null once it's done (or for Businesses made by hand). */
+  checklist: GetStartedChecklist | null;
+}
+
+export interface GetStartedChecklist {
+  staffPinSet: boolean;
+  posterOpened: boolean;
+  triedJoining: boolean;
 }
 
 export interface Business {
@@ -124,6 +132,8 @@ export interface Queue {
   /** Owner setting: how many people ahead triggers the SMS (0 to 20). */
   setAlertThreshold(businessSlug: string, threshold: number): Promise<{ kind: "ok" | "invalid" | "business_not_found" }>;
   getOwnerStats(businessSlug: string): Promise<OwnerStats | null>;
+  /** The Owner opened the Join QR poster page (a Get started step). */
+  markPosterOpened(businessSlug: string): Promise<void>;
   /** The Customer leaves the line themselves (only while waiting or skipped). */
   leave(token: string): Promise<{ kind: "left" } | { kind: "cannot_leave" } | { kind: "not_found" }>;
   /** Saves the browser's push subscription for a Ticket. False if the Ticket doesn't exist. */
@@ -580,8 +590,18 @@ export function createQueue({
         alert_threshold: number;
         sms_monthly_cap: number;
         approved: boolean;
+        signed_up: boolean;
+        staff_pin_set: boolean;
+        poster_opened: boolean;
+        tried_joining: boolean;
       } & AccessRow>(
-        `select id, timezone, alert_threshold, sms_monthly_cap, approved, ${ACCESS_COLUMNS} from business where slug = $1`,
+        `select b.id, b.timezone, b.alert_threshold, b.sms_monthly_cap, b.approved, ${ACCESS_COLUMNS},
+                b.signed_up_at is not null as signed_up,
+                b.staff_pin_hash is not null as staff_pin_set,
+                b.poster_opened_at is not null as poster_opened,
+                exists (select 1 from queue_day q join ticket t on t.queue_day_id = q.id where q.business_id = b.id)
+                  as tried_joining
+           from business b where b.slug = $1`,
         [businessSlug],
       );
       if (!business) return null;
@@ -597,7 +617,22 @@ export function createQueue({
         alertThreshold: business.alert_threshold,
         approved: business.approved,
         access: accessToday(business, clock.now()),
+        checklist:
+          business.signed_up && !(business.staff_pin_set && business.poster_opened && business.tried_joining)
+            ? {
+                staffPinSet: business.staff_pin_set,
+                posterOpened: business.poster_opened,
+                triedJoining: business.tried_joining,
+              }
+            : null,
       };
+    },
+
+    async markPosterOpened(businessSlug) {
+      await db.query(
+        `update business set poster_opened_at = $2 where slug = $1 and poster_opened_at is null`,
+        [businessSlug, clock.now()],
+      );
     },
 
     async smsSentThisMonth(businessSlug) {

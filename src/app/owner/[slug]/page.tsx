@@ -44,6 +44,22 @@ async function Owner({
       </div>
       <h1 className="business">{business.name}</h1>
       <SubscriptionNotice access={stats.access} />
+      {stats.checklist && (
+        <section className="panel stack" aria-labelledby="get-started">
+          <h2 id="get-started" className="panel-title">Get started</h2>
+          <ol className="checklist">
+            <ChecklistItem done={stats.checklist.staffPinSet}>
+              <a href="#staff-pin">Set a Staff PIN</a> so your workers can run the line
+            </ChecklistItem>
+            <ChecklistItem done={stats.checklist.posterOpened}>
+              <Link href={`/owner/${slug}/qr`}>Print your QR poster</Link> and put it where customers line up
+            </ChecklistItem>
+            <ChecklistItem done={stats.checklist.triedJoining}>
+              <Link href={`/q/${slug}`}>Join your own line once</Link> to see what customers see
+            </ChecklistItem>
+          </ol>
+        </section>
+      )}
       {renamed && (
         <div className="notice" data-tone="warn" role="status">
           <p className="notice-title">Your link changed.</p>
@@ -88,7 +104,7 @@ async function Owner({
         <ThresholdForm action={updateAlertThreshold.bind(null, slug)} current={stats.alertThreshold} />
       </section>
 
-      <section className="panel">
+      <section className="panel" id="staff-pin">
         <h2 className="panel-title">Staff PIN</h2>
         <StaffPinForm action={updateStaffPin.bind(null, slug)} />
       </section>
@@ -98,5 +114,17 @@ async function Owner({
         <SlugForm action={renameSlug.bind(null, slug)} current={slug} host={(await baseUrl()).replace(/^https?:\/\//, "")} />
       </section>
     </>
+  );
+}
+
+function ChecklistItem({ done, children }: { done: boolean; children: React.ReactNode }) {
+  return (
+    <li data-done={done}>
+      <span className="tick" aria-hidden="true">{done ? "✓" : ""}</span>
+      <span className="step">
+        {children}
+        <span className="sr-only">{done ? " (done)" : " (to do)"}</span>
+      </span>
+    </li>
   );
 }
