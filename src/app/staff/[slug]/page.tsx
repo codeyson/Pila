@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
+import { BackLink } from "@/components/back-link";
 import { Brand } from "@/components/icons";
+import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { isStaffOf } from "@/staff/server";
-import { signInStaff, staffAction } from "./actions";
+import { signInStaff, signOutStaff, staffAction } from "./actions";
 import { PinForm, StaffScreen } from "./staff-client";
 
 export default function StaffPage({ params }: PageProps<"/staff/[slug]">) {
@@ -21,10 +23,14 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
   const status = await getQueue().getQueueStatus(slug);
   if (!status) notFound();
 
+  // The Owner opens this from their dashboard, so give them a way back to it.
+  const isOwner = (await currentOwnerBusiness()) === slug;
+
   if (!(await isStaffOf(slug))) {
     return (
       <>
         <Brand />
+        {isOwner ? <BackLink href={`/owner/${slug}`} label="Dashboard" /> : <BackLink href="/" label="Home" />}
         <h1 className="business">{status.businessName}</h1>
         <p className="lead">Staff only. Enter the Staff PIN to run the line.</p>
         <PinForm action={signInStaff.bind(null, slug)} />
@@ -34,7 +40,13 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
 
   return (
     <>
-      <Brand />
+      <div className="topbar">
+        <Brand />
+        <form action={signOutStaff.bind(null, slug)}>
+          <button className="button-link" type="submit">Sign out</button>
+        </form>
+      </div>
+      {isOwner && <BackLink href={`/owner/${slug}`} label="Dashboard" />}
       <h1 className="business">{status.businessName}</h1>
       <StaffScreen slug={slug} initial={status} act={staffAction.bind(null, slug)} />
     </>

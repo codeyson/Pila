@@ -2,22 +2,26 @@
 
 import type { QueueStatus } from "@/queue/queue";
 import { usePoll } from "@/lib/use-poll";
+import { BackLink } from "@/components/back-link";
 
 export function LiveDisplay({
   slug,
   initial,
   qr,
   joinUrl,
+  backHref,
 }: {
   slug: string;
   initial: QueueStatus;
   qr: string;
   joinUrl: string;
+  backHref: string | null;
 }) {
   const [status] = usePoll<QueueStatus>(`/api/display/${encodeURIComponent(slug)}`, initial, 3000);
 
   return (
     <div className="tv">
+      {backHref && <BackLink href={backHref} label="Dashboard" className="tv-back" />}
       <header className="tv-header">
         <span className="tv-brand">Pila</span>
         <h1 className="tv-business">{status.businessName}</h1>

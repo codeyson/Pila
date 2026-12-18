@@ -23,6 +23,15 @@ export async function signInStaff(slug: string, _prev: SignInState, formData: Fo
   redirect(`/staff/${encodeURIComponent(slug)}`);
 }
 
+/** Signs this phone out of the Staff screen, e.g. a shared or borrowed phone. */
+export async function signOutStaff(slug: string) {
+  const store = await cookies();
+  const token = store.get(staffCookieName(slug))?.value;
+  if (token) await getStaff().signOut(token);
+  store.delete(staffCookieName(slug));
+  redirect(`/staff/${encodeURIComponent(slug)}`);
+}
+
 export type StaffOutcome = { status: QueueStatus; message: string };
 export type StaffActionKind = "callNext" | "skip" | "markServed" | "undo" | "close" | "open";
 

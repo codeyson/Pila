@@ -321,3 +321,23 @@ html, body {
   .shell { max-width: none; padding: 1.5cm; }
   .poster-qr { width: 12cm; }
 }
+
+/* Navigation: "‹ Back" above the page title, at least 44px tall */
+.back-link {
+  display: inline-flex; align-items: center; gap: var(--space-xs);
+  align-self: flex-start;
+  min-height: 2.75rem; padding-right: var(--space-sm);
+  margin: calc(-1 * var(--space-sm)) 0 calc(-1 * var(--space-sm)) -0.375rem;
+  color: var(--color-primary); font-weight: 600; text-decoration: none;
+  border-radius: 0.5rem;
+}
+.back-link svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.back-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+a.button { text-decoration: none; }
+.topbar-actions { display: flex; align-items: center; gap: var(--space-sm); }
+.tv-back {
+  position: fixed; bottom: 1rem; left: 1rem; z-index: 1; margin: 0;
+  color: #d1fae5; background: rgba(6, 78, 59, 0.6); padding: 0 var(--space-md); border-radius: 999px;
+}
+.panel.stack { gap: var(--space-md); }
+.panel.stack .panel-title { margin-bottom: 0; }

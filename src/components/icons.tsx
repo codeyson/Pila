@@ -44,3 +44,11 @@ export function Brand() {
     </p>
   );
 }
+
+export function ChevronLeftIcon() {
+  return (
+    <svg {...base}>
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  );
+}
