@@ -1,55 +1,63 @@
-/* Hallmark · shape: app screens (kept), home: Ticket Stage · genre: modern-minimal · theme: Furrow (deal 3/3, seed virtual-queue-small-philippine-eb0b·2dded5fe·2026-12-18·r0) with the Pila brand · redesign: restyle
- * hero: Stage (/) · nav: wordmark and two actions · footer: a ruled mast · imagery: the product built (the live Ticket, the Staff key, the TV) · signature: the paper Ticket, a perforated stub with the Number set huge
- * axes: light/grotesk-sans/warm · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · shape: app screens (kept), home: Ticket Stage · genre: modern-minimal · theme: Coral (by request) with the Pila brand · redesign: restyle
+ * hero: Stage (/) · nav: wordmark and two actions · footer: a ruled mast · imagery: the product built (the live Ticket, the Staff key, the TV) · signature: the Ticket as cotton stationery, a perforated stub with the Number set huge
+ * axes: light/grotesk-sans/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: P, a queue app argues little; the home page leads with the Ticket counting down instead of a claim */
-/* Hallmark · waive 81 · the notebook grid holds the product built at full size (the Ticket, the Staff key, the TV) · it is the Ticket's own paper, not a wash */
+/* Hallmark · waive 81 · the cotton stock holds the product built at full size (the Ticket, the Staff key, the TV) · it is the stationery itself, not a wash */
+/* Hallmark · waive 39b · inputs and keys stand 56px on the phone screens · customers and staff tap them one-handed at a counter (MASTER.md: Touch) */
 /* Hallmark · dismissed 25 · .section-head p and .day p are one- or two-sentence ledes, allowed from 28ch */
 /* Hallmark · dismissed F4 · orange and red are state colours ("your turn", delete), never a second primary on one screen */
-/* Hallmark · brand: Pila green (#047857) carries every primary action with paper text; orange (#C2410C) is only "your turn". Furrow's tangerine primary yields to the brand (MASTER.md) */
+/* Hallmark · brand: Pila green (#047857) carries every primary action with cotton text; orange (#C2410C) is only "your turn". Coral's ink primary yields to the brand green; Coral's pressed coral becomes the orange "your turn" fill (MASTER.md) */
 
-/* ---------- Tokens (Furrow, with the Pila brand) ---------- */
+/* ---------- Tokens (Coral, with the Pila brand) ---------- */
 :root {
   color-scheme: light;
 
-  /* Paper and ink */
-  --color-paper: oklch(96% 0.011 85);
-  --color-paper-2: oklch(99.5% 0.005 85);
-  --color-paper-3: oklch(92% 0.016 85);
-  --color-ink: oklch(18% 0.006 60);
-  --color-ink-2: oklch(28% 0.008 60);
-  --color-muted: oklch(44% 0.012 60);
-  --color-rule: oklch(88% 0.013 85);
-  --color-rule-strong: oklch(78% 0.014 85);
-  --color-grid: oklch(91.5% 0.013 85);
+  /* Warm grey paper, cotton stock, one warm ink */
+  --color-paper: oklch(97% 0.006 55);
+  --color-paper-2: oklch(98.8% 0.0045 80);
+  --color-paper-3: oklch(94.5% 0.007 55);
+  --color-desk: oklch(94.3% 0.008 64);
+  --color-ink: oklch(21% 0.012 38);
+  --color-ink-2: oklch(29% 0.013 40);
+  --color-muted: oklch(47% 0.013 45);
+  --color-rule: oklch(87% 0.009 55);
+  --color-rule-strong: oklch(81% 0.011 55);
+  --color-board: oklch(22% 0.011 40);
+  --color-board-type: oklch(96.5% 0.006 70);
+  --color-board-soft: oklch(78% 0.012 55);
 
-  /* Brand: green acts, orange means "your turn" */
+  /* Brand: green acts, orange means "your turn" (Coral's deep coral, pressed in) */
   --color-primary: #047857;
   --color-primary-hover: #065f46;
-  --color-primary-soft: oklch(93% 0.04 160);
-  --color-primary-ink: oklch(36% 0.08 163);
-  --color-on-primary: oklch(99.5% 0.005 85);
+  --color-primary-soft: oklch(93% 0.035 160);
+  --color-primary-ink: oklch(38% 0.08 163);
+  --color-on-primary: oklch(98.8% 0.0045 80);
   --color-attention: #c2410c;
   --color-attention-hover: #9a3412;
-  --color-attention-soft: oklch(94% 0.04 55);
-  --color-on-attention: oklch(99.5% 0.005 85);
+  --color-attention-soft: oklch(94% 0.035 45);
+  --color-on-attention: oklch(98.8% 0.0045 80);
   --color-danger: #b91c1c;
   --color-danger-hover: #991b1b;
   --color-danger-soft: oklch(95% 0.03 25);
-  --color-focus: #047857;
+  --color-focus: oklch(54% 0.17 30);
 
-  /* The TV, read from across a room */
-  --color-tv-ground: oklch(20% 0.02 165);
-  --color-tv-ink: oklch(97% 0.01 85);
-  --color-tv-soft: oklch(84% 0.05 160);
-  --color-tv-flash: oklch(78% 0.14 55);
+  /* The TV is the board: warm black, cotton type */
+  --color-tv-ground: oklch(22% 0.011 40);
+  --color-tv-ink: oklch(96.5% 0.006 70);
+  --color-tv-soft: oklch(78% 0.012 55);
+  --color-tv-flash: oklch(74% 0.125 30);
   --color-print-ink: oklch(10% 0 0);
   --color-print-paper: oklch(100% 0 0);
 
-  /* Type */
-  --font-display: var(--font-rh-display), "Red Hat Display", ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-rh-text), "Red Hat Text", ui-sans-serif, system-ui, sans-serif;
-  --font-figure: var(--font-rh-mono), "Red Hat Mono", ui-monospace, monospace;
-  --tracking-display: -0.035em;
+  /* Texture, generated (public/textures) */
+  --tex-cotton: url("/textures/cotton.svg");
+  --tex-desk: url("/textures/felt.svg");
+
+  /* Type: General Sans throughout, Geist Mono for figures people copy */
+  --font-display: "General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: var(--font-display);
+  --font-figure: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  --tracking-display: -0.03em;
   --display-weight: 600;
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
@@ -71,15 +79,24 @@
   --space-2xl: 64px;
   --space-3xl: 96px;
 
-  /* Shape */
-  --radius-key: 6px;
-  --radius-card: 10px;
-  --radius-entry: 14px;
+  /* Stationery lit from the left: lit edge top-left, shade bottom-right, cast falling right */
+  --shade: 32% 0.03 50;
+  --lit: 100% 0.005 80;
+  --deep: 7% 0.01 40;
+  --radius-key: 8px;
+  --radius-input: 6px;
+  --radius-card: 8px;
+  --radius-entry: 10px;
   --rule-hair: 1px;
-  --shadow-card: 0 1px 2px oklch(18% 0.006 60 / 0.08), 0 14px 28px -16px oklch(18% 0.006 60 / 0.28);
-  --shadow-lift: 0 1px 1px oklch(18% 0.006 60 / 0.1), 0 2px 4px -1px oklch(18% 0.006 60 / 0.1), 0 24px 44px -20px oklch(18% 0.006 60 / 0.42);
-  --shadow-key: 0 1px 2px oklch(18% 0.006 60 / 0.12);
-  --key-light: inset 0 1px 0 oklch(100% 0 0 / 0.28), inset 0 -1px 0 oklch(18% 0.006 60 / 0.16);
+  --edge-stock: inset 0 1px 0 oklch(var(--lit) / 0.9), inset 0 -1px 0 oklch(var(--shade) / 0.07), 0 0 0 0.5px oklch(var(--shade) / 0.22), 0 1px 0 oklch(var(--shade) / 0.12);
+  --cast-stock: 6px 5px 10px -6px oklch(var(--shade) / 0.3);
+  --cast-stock-lift: 12px 10px 18px -8px oklch(var(--shade) / 0.3);
+  --cast-deep: 10px 12px 24px -10px oklch(var(--deep) / 0.6);
+  --shadow-card: var(--edge-stock), var(--cast-stock);
+  --shadow-lift: var(--edge-stock), var(--cast-stock-lift);
+  --press-groove: inset 1px 1.5px 2px oklch(var(--shade) / 0.16), inset -1px -1px 0 oklch(var(--lit) / 0.9), 0 0 0 0.5px oklch(var(--shade) / 0.2);
+  --press-lit: 0 0.75px 0 oklch(var(--lit) / 0.9);
+  --press-dark: 0 -0.75px 0 oklch(var(--deep) / 0.45);
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -178,7 +195,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .back-link svg { width: 1.25rem; height: 1.25rem; flex: none; }
 .back-link:hover { text-decoration: underline; }
 
-/* ---------- Keys (moulded, 6px) ---------- */
+/* ---------- Keys: letterpress cards, lit from the left ---------- */
 .button {
   display: flex;
   align-items: center;
@@ -187,7 +204,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   width: 100%;
   min-height: 3.5rem;
   padding: var(--space-sm) var(--space-lg);
-  border: var(--rule-hair) solid var(--color-primary-hover);
+  border: 0;
   border-radius: var(--radius-key);
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -197,28 +214,32 @@ button, input, select, textarea { font: inherit; color: inherit; }
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
-  box-shadow: var(--key-light), var(--shadow-key);
+  text-shadow: var(--press-dark);
+  box-shadow: inset 0 1px 0 oklch(var(--lit) / 0.22), inset 0 -1px 0 oklch(var(--deep) / 0.25), var(--cast-stock);
   cursor: pointer;
-  transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
 }
-.button:hover { background: var(--color-primary-hover); }
-.button:active { transform: translateY(1px); }
-.button:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
+.button:hover { background: var(--color-primary-hover); transform: translateY(-1px); box-shadow: inset 0 1px 0 oklch(var(--lit) / 0.22), inset 0 -1px 0 oklch(var(--deep) / 0.25), var(--cast-stock-lift); }
+.button:active { transform: translateY(1px); box-shadow: inset 0 1px 0 oklch(var(--lit) / 0.22), inset 0 -1px 0 oklch(var(--deep) / 0.25); }
+.button:disabled { cursor: not-allowed; opacity: 0.55; transform: none; box-shadow: none; }
 .button[aria-busy="true"] { cursor: progress; opacity: 0.8; }
 .button-secondary {
   min-height: 3.25rem;
   font-size: var(--text-md);
-  font-weight: 600;
-  background: var(--color-paper-2);
+  font-weight: 500;
+  background-color: var(--color-paper-2);
+  background-image: var(--tex-cotton);
   color: var(--color-ink);
-  border-color: var(--color-rule-strong);
-  box-shadow: inset 0 1px 0 var(--color-paper-2), 0 1px 1px var(--color-rule);
+  text-shadow: var(--press-lit);
+  box-shadow: var(--edge-stock), var(--cast-stock);
 }
-.button-secondary:hover { background: var(--color-paper-3); }
+.button-secondary:hover { background-color: var(--color-paper-2); box-shadow: var(--edge-stock), var(--cast-stock-lift); }
+.button-secondary:active { box-shadow: var(--edge-stock); }
+.button-secondary:disabled { box-shadow: var(--edge-stock); }
 .button-secondary svg { width: 1.25rem; height: 1.25rem; }
-.button-attention { background: var(--color-attention); border-color: var(--color-attention-hover); color: var(--color-on-attention); }
+.button-attention { background: var(--color-attention); color: var(--color-on-attention); }
 .button-attention:hover { background: var(--color-attention-hover); }
-.button-danger { background: var(--color-danger); border-color: var(--color-danger-hover); color: var(--color-on-primary); }
+.button-danger { background: var(--color-danger); color: var(--color-on-primary); }
 .button-danger:hover { background: var(--color-danger-hover); }
 .button-xl { min-height: 5.5rem; font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: -0.02em; }
 .button-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
@@ -247,7 +268,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   min-height: 3.5rem;
   padding: var(--space-sm) var(--space-md);
   border: var(--rule-hair) solid var(--color-muted);
-  border-radius: var(--radius-key);
+  border-radius: var(--radius-input);
   background: var(--color-paper-2);
   color: var(--color-ink);
   font-family: var(--font-figure);
@@ -258,7 +279,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transition: border-color var(--dur-short) var(--ease-out);
 }
 .input:hover { border-color: var(--color-ink-2); }
-.input:focus-visible { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-soft); }
+.input:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: 0 0 0 3px var(--color-attention-soft); }
 .input::placeholder { color: var(--color-muted); opacity: 0.75; }
 .input[aria-invalid="true"] { border-color: var(--color-danger); box-shadow: 0 0 0 3px var(--color-danger-soft); }
 .input-text { font-family: var(--font-body); font-size: var(--text-lg); letter-spacing: normal; text-align: left; }
@@ -274,13 +295,14 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 .ticket {
   --stub: var(--color-paper-2);
   --stub-ink: var(--color-ink);
-  --stub-head: var(--color-ink);
-  --stub-head-ink: var(--color-paper-2);
+  --stub-head: var(--color-board);
+  --stub-head-ink: var(--color-board-type);
   position: relative;
-  background: var(--stub);
+  background-color: var(--stub);
+  background-image: linear-gradient(100deg, var(--color-paper-2), transparent 45%), var(--tex-cotton);
   color: var(--stub-ink);
   border-radius: var(--radius-entry);
-  box-shadow: 0 0 0 1px var(--color-ink), var(--shadow-lift);
+  box-shadow: var(--edge-stock), var(--cast-stock-lift);
   overflow: hidden;
   transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
 }
@@ -289,14 +311,14 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
   --stub-ink: var(--color-on-attention);
   --stub-head: var(--color-attention-hover);
   --stub-head-ink: var(--color-on-attention);
-  box-shadow: 0 0 0 1px var(--color-attention-hover), var(--shadow-lift);
+  background-image: var(--tex-cotton);
 }
 .ticket[data-tone="done"] {
   --stub: var(--color-paper-3);
   --stub-ink: var(--color-muted);
   --stub-head: var(--color-rule-strong);
   --stub-head-ink: var(--color-ink-2);
-  box-shadow: 0 0 0 1px var(--color-rule-strong);
+  box-shadow: var(--edge-stock);
 }
 .ticket-head {
   display: flex;
@@ -313,13 +335,7 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 .ticket-body {
   padding: var(--space-lg) var(--space-md) var(--space-xl);
   text-align: center;
-  background:
-    linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px,
-    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px,
-    var(--stub);
 }
-.ticket[data-tone="attention"] .ticket-body,
-.ticket[data-tone="done"] .ticket-body { background: var(--stub); }
 .number {
   font-family: var(--font-display);
   font-size: clamp(6rem, 34vw, 9rem);
@@ -344,7 +360,7 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
   height: 1.375rem;
   border-radius: 50%;
   background: var(--color-paper);
-  box-shadow: inset 0 0 0 1px var(--color-ink);
+  box-shadow: inset -1px -1px 2px oklch(var(--shade) / 0.25);
 }
 .ticket-cells::before { left: -0.6875rem; clip-path: inset(0 0 0 50%); }
 .ticket-cells::after { right: -0.6875rem; clip-path: inset(0 50% 0 0); }
@@ -370,13 +386,13 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 .countdown { font-family: var(--font-figure); font-variant-numeric: tabular-nums; }
 
 /* ---------- Customer pages ---------- */
-.lang-toggle { display: inline-flex; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-key); background: var(--color-paper-2); padding: var(--space-3xs); }
+.lang-toggle { display: inline-flex; gap: var(--space-3xs); border-radius: 12px; background: var(--color-paper-3); box-shadow: var(--press-groove); padding: var(--space-2xs); }
 .lang-toggle button {
   min-height: 2.5rem;
   min-width: 2.75rem;
   padding: 0 var(--space-sm);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-key);
   background: transparent;
   color: var(--color-muted);
   font-size: var(--text-sm);
@@ -385,7 +401,7 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
   transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
 }
 .lang-toggle button:hover { color: var(--color-ink); }
-.lang-toggle button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper-2); }
+.lang-toggle button[aria-pressed="true"] { background-color: var(--color-paper-2); background-image: var(--tex-cotton); color: var(--color-ink); box-shadow: var(--edge-stock), var(--cast-stock); }
 .ticket[data-tone="attention"] + .status { color: var(--color-attention); }
 .time-left { text-align: center; color: var(--color-muted); }
 .leave { display: flex; flex-direction: column; gap: var(--space-xs); align-items: center; }
@@ -412,16 +428,18 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 
 /* ---------- Notices and panels (Owner, Admin) ---------- */
 .notice {
-  background: var(--color-paper-2);
-  border: 1px solid var(--color-rule);
+  background-color: var(--color-paper-2);
+  background-image: var(--tex-cotton);
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
+  box-shadow: var(--edge-stock), var(--cast-stock);
   padding: var(--space-md);
 }
 .notice[data-tone="warn"] { border-color: var(--color-attention); background: var(--color-attention-soft); }
 .notice[data-tone="locked"] { border-color: var(--color-danger); background: var(--color-danger-soft); }
 .notice-title { font-weight: 600; margin: 0 0 var(--space-2xs); }
 .note { font-size: var(--text-sm); color: var(--color-ink-2); padding: var(--space-sm) var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-key); }
-.panel { background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-lg); box-shadow: var(--shadow-card); }
+.panel { background-color: var(--color-paper-2); background-image: linear-gradient(100deg, var(--color-paper-2), transparent 45%), var(--tex-cotton); border-radius: var(--radius-card); padding: var(--space-lg); box-shadow: var(--edge-stock), var(--cast-stock); }
 .panel-title { font-size: var(--text-xl); margin-bottom: var(--space-md); }
 .panel.stack { gap: var(--space-md); }
 .panel.stack .panel-title { margin-bottom: 0; }
@@ -512,7 +530,7 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
   border-radius: 1.2vw;
   padding: 2vw;
   text-align: center;
-  box-shadow: var(--shadow-lift);
+  box-shadow: var(--cast-deep);
 }
 .tv-qr { width: min(100%, 22vw); margin: 0 auto; }
 .tv-qr svg { width: 100%; height: auto; display: block; }
@@ -566,6 +584,8 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
 .nav-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--space-sm); font-weight: 500; text-decoration: none; border-radius: var(--radius-key); }
 .nav-link:hover { text-decoration: underline; }
 
+.desk { background-color: var(--color-desk); background-image: radial-gradient(90% 120% at 0% 30%, var(--color-paper-2), transparent 62%), var(--tex-desk); border-bottom: 1px solid var(--color-rule); }
+.desk + .wrap { padding-top: var(--space-xl); }
 .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--space-2xl); align-items: center; padding-block: var(--space-2xl) var(--space-3xl); }
 .hero h1 { font-size: var(--text-display); max-width: 11ch; line-height: 0.98; }
 .hero .lead { margin-top: var(--space-lg); max-width: 34ch; color: var(--color-ink-2); }
@@ -596,19 +616,16 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
   display: grid;
   place-items: center;
   border-radius: var(--radius-card);
-  background:
-    linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px,
-    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px,
-    var(--color-paper-2);
-  border: 1px solid var(--color-rule);
+  background-color: var(--color-desk);
+  background-image: radial-gradient(90% 120% at 0% 30%, var(--color-paper-2), transparent 62%), var(--tex-desk);
   overflow: hidden;
 }
-.mini-qr { width: 42%; padding: var(--space-xs); background: var(--color-print-paper); border: 1.5px solid var(--color-ink); border-radius: var(--radius-key); }
+.mini-qr { width: 42%; padding: var(--space-sm); background-color: var(--color-paper-2); background-image: var(--tex-cotton); border-radius: var(--radius-key); box-shadow: var(--edge-stock), var(--cast-stock-lift); transform: rotate(-2deg); }
 .mini-qr svg { width: 100%; height: auto; }
 .mini-key { width: 72%; display: flex; flex-direction: column; gap: var(--space-xs); }
 .mini-key .button { pointer-events: none; min-height: 3.75rem; font-family: var(--font-display); font-size: var(--text-xl); }
 .mini-key .label { text-align: center; }
-.mini-tv { width: 80%; aspect-ratio: 16 / 9; border-radius: var(--radius-key); background: var(--color-tv-ground); color: var(--color-tv-ink); display: flex; flex-direction: column; justify-content: center; padding: var(--space-md); box-shadow: 0 0 0 4px var(--color-ink); }
+.mini-tv { width: 80%; aspect-ratio: 16 / 9; border-radius: var(--radius-key); background: var(--color-tv-ground); color: var(--color-tv-ink); display: flex; flex-direction: column; justify-content: center; padding: var(--space-md); box-shadow: var(--cast-stock-lift); }
 .mini-tv span { font-size: var(--text-xs); color: var(--color-tv-soft); }
 .mini-tv strong { font-family: var(--font-display); font-size: 3.5rem; line-height: 0.9; letter-spacing: -0.05em; }
 
@@ -619,18 +636,21 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
 .ledger span { color: var(--color-ink-2); }
 
 /* The bill: the price set huge because it is the offer. */
+.board { background: var(--color-board); color: var(--color-board-type); }
+.board .section { border-top: 0; }
 .bill { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: center; }
 .bill-figure { font-variant-numeric: tabular-nums; font-family: var(--font-display); font-weight: 600; font-size: clamp(5rem, 11vw, 9.5rem); line-height: 0.85; letter-spacing: -0.05em; }
-.bill-figure small { display: block; margin-top: var(--space-md); font-size: 0.24em; line-height: 1.2; letter-spacing: -0.01em; font-weight: 500; color: var(--color-muted); }
-.bill-lines { list-style: none; border-top: 2px solid var(--color-ink); margin-block: var(--space-lg) var(--space-xl); }
-.bill-lines li { display: flex; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-sm); border-bottom: 1px solid var(--color-rule); }
+.bill-figure small { display: block; margin-top: var(--space-md); font-size: 0.24em; line-height: 1.2; letter-spacing: -0.01em; font-weight: 500; color: var(--color-board-soft); }
+.bill-lines { list-style: none; border-top: 2px solid var(--color-board-type); margin-block: var(--space-lg) var(--space-xl); }
+.bill-lines li { display: flex; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-sm); border-bottom: 1px solid color-mix(in oklab, var(--color-board-type) 18%, transparent); }
+.bill-lines li span:first-child { color: var(--color-board-soft); }
 .bill-lines li span:last-child { font-weight: 600; text-align: right; }
-.bill .button { width: auto; display: inline-flex; padding-inline: var(--space-xl); }
+.bill .button { width: auto; display: inline-flex; padding-inline: var(--space-xl); box-shadow: var(--cast-deep); }
 .bill-side { display: flex; flex-direction: column; gap: var(--space-md); }
 .bill-side h2 { font-size: var(--text-section); }
 .bill-side p { color: var(--color-ink-2); max-width: 48ch; }
 
-.customer-note { display: flex; gap: var(--space-md); align-items: flex-start; padding: var(--space-lg); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.customer-note { display: flex; gap: var(--space-md); align-items: flex-start; padding: var(--space-lg); border-radius: var(--radius-card); background-color: var(--color-paper-2); background-image: var(--tex-cotton); box-shadow: var(--edge-stock), var(--cast-stock); }
 .customer-note svg { flex: none; width: 2rem; height: 2rem; color: var(--color-primary); }
 .customer-note p { color: var(--color-ink-2); }
 .customer-note strong { color: var(--color-ink); }

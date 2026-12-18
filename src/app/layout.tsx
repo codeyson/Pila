@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Red_Hat_Display, Red_Hat_Mono, Red_Hat_Text } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-// Hallmark's Furrow type: Red Hat Display for heads and Numbers, Red Hat Text for reading, Red Hat Mono for links and times.
-const display = Red_Hat_Display({ subsets: ["latin"], weight: ["600"], variable: "--font-rh-display", display: "swap" });
-const text = Red_Hat_Text({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-rh-text", display: "swap" });
-const mono = Red_Hat_Mono({ subsets: ["latin"], weight: ["500"], variable: "--font-rh-mono", display: "swap" });
+// Hallmark's Coral type: General Sans throughout (from Fontshare, which next/font can't
+// self-host), Geist Mono for figures people copy (links, PINs, phone numbers, dates).
+const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Pila",
@@ -15,12 +14,17 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F6F2EA",
+  themeColor: "#F7F5F3",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable}`}>
+    <html lang="en" className={mono.variable}>
+      <head>
+        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
+        <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" />
+      </head>
       <body>
         <main className="shell">{children}</main>
       </body>

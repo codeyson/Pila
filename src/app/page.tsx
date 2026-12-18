@@ -20,26 +20,28 @@ export default function Home() {
         </nav>
       </header>
 
-      <section className="wrap hero" aria-labelledby="hero-title">
-        <div>
-          <h1 id="hero-title">Let your customers wait anywhere.</h1>
-          <p className="lead">They scan a QR code and get a text near their turn.</p>
-          <div className="hero-actions">
-            <Link className="button" href="/signup">
-              Start free {TRIAL_DAYS}-day trial
-            </Link>
-            <Link className="button button-secondary" href="/owner">
-              Owner sign in
-            </Link>
+      <div className="desk">
+        <section className="wrap hero" aria-labelledby="hero-title">
+          <div>
+            <h1 id="hero-title">Let your customers wait anywhere.</h1>
+            <p className="lead">They scan a QR code and get a text near their turn.</p>
+            <div className="hero-actions">
+              <Link className="button" href="/signup">
+                Start free {TRIAL_DAYS}-day trial
+              </Link>
+              <Link className="button button-secondary" href="/owner">
+                Owner sign in
+              </Link>
+            </div>
+            <p className="hero-price">
+              Free for {TRIAL_DAYS} days, then {PRICE_LINE}. Set up in 2 minutes.
+            </p>
           </div>
-          <p className="hero-price">
-            Free for {TRIAL_DAYS} days, then {PRICE_LINE}. Set up in 2 minutes.
-          </p>
-        </div>
-        <div className="hero-stage">
-          <HomeTicket />
-        </div>
-      </section>
+          <div className="hero-stage">
+            <HomeTicket />
+          </div>
+        </section>
+      </div>
 
       <div className="wrap">
         <aside className="customer-note" aria-label="For customers">
@@ -125,40 +127,42 @@ export default function Home() {
         </ul>
       </section>
 
-      <section className="wrap section" aria-labelledby="price-title">
-        <div className="bill">
-          <p className="bill-figure">
-            ₱{PRICE_PESOS}
-            <small>a month</small>
-          </p>
-          <div className="bill-side">
-            <h2 id="price-title">One plan. Try it free first.</h2>
-            <ul className="bill-lines">
-              <li>
-                <span>Free trial</span>
-                <span>{TRIAL_DAYS} days</span>
-              </li>
-              <li>
-                <span>Then</span>
-                <span>₱{PRICE_PESOS} a month</span>
-              </li>
-              <li>
-                <span>SMS included</span>
-                <span>{SMS_PER_MONTH} a month</span>
-              </li>
-              <li>
-                <span>Pay by</span>
-                <span>GCash, monthly</span>
-              </li>
-            </ul>
-            <div>
-              <Link className="button" href="/signup">
-                Start free {TRIAL_DAYS}-day trial
-              </Link>
+      <div className="board">
+        <section className="wrap section" aria-labelledby="price-title">
+          <div className="bill">
+            <p className="bill-figure">
+              ₱{PRICE_PESOS}
+              <small>a month</small>
+            </p>
+            <div className="bill-side">
+              <h2 id="price-title">One plan. Try it free first.</h2>
+              <ul className="bill-lines">
+                <li>
+                  <span>Free trial</span>
+                  <span>{TRIAL_DAYS} days</span>
+                </li>
+                <li>
+                  <span>Then</span>
+                  <span>₱{PRICE_PESOS} a month</span>
+                </li>
+                <li>
+                  <span>SMS included</span>
+                  <span>{SMS_PER_MONTH} a month</span>
+                </li>
+                <li>
+                  <span>Pay by</span>
+                  <span>GCash, monthly</span>
+                </li>
+              </ul>
+              <div>
+                <Link className="button" href="/signup">
+                  Start free {TRIAL_DAYS}-day trial
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <footer className="wrap site-foot">
         <Brand />

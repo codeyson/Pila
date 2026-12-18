@@ -233,15 +233,13 @@ Decided when applying this system to the customer pages. Contrast ratios were ch
 
 ## Hallmark restyle (2026-12-18, overrides the type, background and component rules above)
 
-Built with the Hallmark skill (`.claude/skills/hallmark`), theme **Furrow** (dealt 3 of 3), with the Pila brand kept. The tokens live at the top of `src/app/globals.css`, under the Hallmark stamp.
+Built with the Hallmark skill (`.claude/skills/hallmark`). Fred chose the theme **Coral** (first build used Furrow). The Pila brand is kept. The tokens live at the top of `src/app/globals.css`, under the Hallmark stamp.
 
-- **Paper, not mint:** background warm paper `oklch(96% 0.011 85)`, ink `oklch(18% 0.006 60)`, muted `oklch(44% 0.012 60)`, hairline rules `oklch(88% 0.013 85)`.
-- **Brand colours unchanged:** green `#047857` with paper text for every primary action; orange `#C2410C` only for "your turn" (called, skipped). Furrow's tangerine primary is not used.
-- **Type:** Red Hat Display 600 for heads and Numbers, Red Hat Text 400/500/600 for reading, Red Hat Mono 500 only for figures people copy (links, PIN and phone inputs, dates, the countdown). Three weights at most. Labels are sentence case and untracked, never uppercase.
-- **The signature is the Ticket:** an ink head ("Your number", the day), the Number set huge on an 8px notebook grid, a perforated tear line with notches, and cells below (Now serving, Ahead of you). The Staff screen uses the same stub (Now serving, Waiting, Line). Orange fills the whole stub when it is your turn.
-- **Keys:** moulded 6px radius, 56px tall in the app (52px on the home page), a lit top edge, sink 1px when pressed.
-- **Lists are ruled, not carded:** a 1px ink rule over a list, hairlines between rows. Only panels with forms lift. No card inside a card.
-- **Owner page:** one column on a phone, two from 60rem (status and links left, settings forms right).
-- **TV:** near-black green ground, paper Number, the QR on a paper sheet.
-- **Home page:** a sales page for shop owners (live Ticket demo, how a day runs, what you get, the ₱399 bill). Still no way to join a line from it.
-- **Checks:** run `node .claude/skills/hallmark/scripts/sloplint.mjs src/app/globals.css --url <route>` (needs `puppeteer-core` and `CHROME_PATH`); keep it at 0 FAIL.
+- **Warm grey paper and cotton stock:** background `oklch(97% 0.006 55)`, cards and the Ticket on cotton `oklch(98.8% 0.0045 80)` with a generated texture (`public/textures/cotton.svg`, `felt.svg`), warm ink `oklch(21% 0.012 38)`, muted `oklch(47% 0.013 45)`.
+- **One light from the left:** every paper object has a lit top edge, a shaded bottom edge and a shadow falling right (`--edge-stock`, `--cast-stock`). No borders around cards.
+- **Brand colours unchanged:** green `#047857` for every primary action, orange `#C2410C` only for "your turn". Coral's ink primary is not used. Focus rings are deep coral.
+- **Type:** General Sans 400/500/600 throughout, loaded from Fontshare at runtime (next/font can't self-host it). Geist Mono only for figures people copy (links, PINs, phone inputs, dates, the countdown). Labels are sentence case, never uppercase.
+- **The signature is the Ticket:** a cotton stub with a warm-black head ("Your number", the day), the Number set huge, a perforated tear line, and cells below. It turns orange when it's your turn. The Staff screen uses the same stub.
+- **Keys:** letterpress cards, 8px radius, 56px tall in the app (52px on the home page). They lift 1px on hover and press 1px when tapped. The language switch is a groove with a cotton card riding in it.
+- **Owner page:** one column on a phone, two from 60rem. **TV:** the warm-black board with cotton type. **Home:** the hero on a felt desk; the price on the black board.
+- **Checks:** `node .claude/skills/hallmark/scripts/sloplint.mjs src/app/globals.css --url <route>` (needs `puppeteer-core` and `CHROME_PATH`); keep it at 0 FAIL.
