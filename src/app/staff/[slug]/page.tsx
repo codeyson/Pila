@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { Brand } from "@/components/icons";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
+import { businessForPage } from "@/lib/current-slug";
 import { isStaffOf } from "@/staff/server";
 import { signInStaff, signOutStaff, staffAction } from "./actions";
 import { PinForm, StaffScreen } from "./staff-client";
@@ -18,8 +19,9 @@ export default function StaffPage({ params }: PageProps<"/staff/[slug]">) {
 }
 
 async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] }) {
-  const { slug } = await params;
+  const { slug: requested } = await params;
   await io(); // Queue reads use the current time, so render per request.
+  const { slug } = await businessForPage(requested, (s) => `/staff/${s}`);
   const status = await getQueue().getQueueStatus(slug);
   if (!status) notFound();
 

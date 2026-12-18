@@ -105,6 +105,35 @@ export function StaffPinForm({ action }: { action: Action }) {
   );
 }
 
+export function SlugForm({ action, current, host }: { action: Action; current: string; host: string }) {
+  const [state, formAction, pending] = useActionState(action, empty);
+  return (
+    <form action={formAction} className="form">
+      <label htmlFor="slug" className="field-label">Your link</label>
+      <input
+        id="slug"
+        name="slug"
+        className="input input-text"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        defaultValue={state.value ?? current}
+        key={state.value ?? current}
+        aria-describedby="slug-help slug-feedback"
+        required
+      />
+      <p id="slug-help" className="field-help">
+        Customers open {host}/q/<strong>{current}</strong>. If you change it, print a new QR poster. Your old poster,
+        Staff link and TV display keep working.
+      </p>
+      <Feedback state={state} id="slug-feedback" />
+      <button className="button button-secondary" type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Change link"}
+      </button>
+    </form>
+  );
+}
+
 export function PrintButton() {
   return (
     <button className="button no-print" type="button" onClick={() => window.print()}>

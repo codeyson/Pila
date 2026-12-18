@@ -42,6 +42,23 @@ export async function updateAlertThreshold(slug: string, _prev: FormState, formD
     : { error: "Choose a whole number from 0 to 20.", ok: null, value };
 }
 
+export async function renameSlug(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireOwner(slug);
+  const value = String(formData.get("slug") ?? "");
+  const result = await getQueue().renameSlug(slug, value);
+  switch (result.kind) {
+    case "invalid":
+      return { error: "Use 3 to 40 lowercase letters, numbers and dashes, like juans-barbershop.", ok: null, value };
+    case "taken":
+      return { error: "Another shop uses that link. Try a different one.", ok: null, value };
+    case "business_not_found":
+      redirect("/owner");
+    case "ok":
+      if (result.slug === slug) return { error: null, ok: "That's already your link.", value };
+      redirect(`/owner/${encodeURIComponent(result.slug)}?renamed=1`);
+  }
+}
+
 export async function updateStaffPin(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   await requireOwner(slug);
   try {

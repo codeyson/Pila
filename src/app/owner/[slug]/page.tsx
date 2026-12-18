@@ -5,20 +5,28 @@ import { io } from "next/cache";
 import { Brand } from "@/components/icons";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
-import { signOutOwner, updateAlertThreshold, updateStaffPin } from "../actions";
-import { StaffPinForm, ThresholdForm } from "../forms";
+import { renameSlug, signOutOwner, updateAlertThreshold, updateStaffPin } from "../actions";
+import { SlugForm, StaffPinForm, ThresholdForm } from "../forms";
+import { baseUrl } from "@/lib/base-url";
 import { SubscriptionNotice } from "../subscription-notice";
 
-export default function OwnerPage({ params }: PageProps<"/owner/[slug]">) {
+export default function OwnerPage({ params, searchParams }: PageProps<"/owner/[slug]">) {
   return (
     <Suspense fallback={null}>
-      <Owner params={params} />
+      <Owner params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Owner({ params }: { params: PageProps<"/owner/[slug]">["params"] }) {
+async function Owner({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/owner/[slug]">["params"];
+  searchParams: PageProps<"/owner/[slug]">["searchParams"];
+}) {
   const { slug } = await params;
+  const renamed = (await searchParams).renamed === "1";
   await io(); // Stats use the current time, so render per request.
   if ((await currentOwnerBusiness()) !== slug) redirect("/owner");
   const queue = getQueue();
@@ -36,6 +44,14 @@ async function Owner({ params }: { params: PageProps<"/owner/[slug]">["params"] 
       </div>
       <h1 className="business">{business.name}</h1>
       <SubscriptionNotice access={stats.access} />
+      {renamed && (
+        <div className="notice" data-tone="warn" role="status">
+          <p className="notice-title">Your link changed.</p>
+          <p>
+            Print a new QR poster when you can. The old one still works. <Link href={`/owner/${slug}/qr`}>Print poster</Link>
+          </p>
+        </div>
+      )}
 
       <div className="stats">
         <div className="stat">
@@ -75,6 +91,11 @@ async function Owner({ params }: { params: PageProps<"/owner/[slug]">["params"] 
       <section className="panel">
         <h2 className="panel-title">Staff PIN</h2>
         <StaffPinForm action={updateStaffPin.bind(null, slug)} />
+      </section>
+
+      <section className="panel">
+        <h2 className="panel-title">Shop link</h2>
+        <SlugForm action={renameSlug.bind(null, slug)} current={slug} host={(await baseUrl()).replace(/^https?:\/\//, "")} />
       </section>
     </>
   );

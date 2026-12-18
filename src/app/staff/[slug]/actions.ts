@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getQueue } from "@/queue/server";
 import { GRACE_PERIOD_MS, type QueueStatus } from "@/queue/queue";
-import { getStaff, isStaffOf, staffCookieName } from "@/staff/server";
+import { getStaff, isStaffOf, staffCookieFor, staffCookieName } from "@/staff/server";
 
 export type SignInState = { error: string | null };
 
@@ -26,9 +26,11 @@ export async function signInStaff(slug: string, _prev: SignInState, formData: Fo
 /** Signs this phone out of the Staff screen, e.g. a shared or borrowed phone. */
 export async function signOutStaff(slug: string) {
   const store = await cookies();
-  const token = store.get(staffCookieName(slug))?.value;
-  if (token) await getStaff().signOut(token);
-  store.delete(staffCookieName(slug));
+  const cookie = await staffCookieFor(slug);
+  if (cookie) {
+    await getStaff().signOut(cookie.token);
+    store.delete(cookie.name);
+  }
   redirect(`/staff/${encodeURIComponent(slug)}`);
 }
 

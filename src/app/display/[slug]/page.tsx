@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { baseUrl } from "@/lib/base-url";
 import { qrSvg } from "@/lib/qr";
 import { getQueue } from "@/queue/server";
+import { businessForPage } from "@/lib/current-slug";
 import { currentOwnerBusiness } from "@/owner/server";
 import { LiveDisplay } from "./live-display";
 
@@ -16,8 +17,9 @@ export default function DisplayPage({ params }: PageProps<"/display/[slug]">) {
 }
 
 async function Display({ params }: { params: PageProps<"/display/[slug]">["params"] }) {
-  const { slug } = await params;
+  const { slug: requested } = await params;
   await io(); // Queue reads use the current time, so render per request.
+  const { slug } = await businessForPage(requested, (s) => `/display/${s}`);
   const status = await getQueue().getQueueStatus(slug);
   if (!status) notFound();
   const joinUrl = `${await baseUrl()}/q/${slug}`;

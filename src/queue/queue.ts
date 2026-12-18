@@ -4,6 +4,7 @@ import type { Notifier, PushMessage, PushTarget } from "@/notify/notifier";
 import { dayIn } from "./day";
 import { normalizePhMobile } from "./phone";
 import { accessOn, type Access } from "./access";
+import { isValidSlug, slugInUse } from "./slug";
 
 /**
  * The Queue module holds every Queue rule (see CONTEXT.md). Pages and scripts
@@ -97,7 +98,13 @@ export interface NewBusiness {
 export interface Queue {
   /** A Business made by hand by the Pila team: Approved, with no Trial. New Businesses normally come from Signup. */
   createBusiness(business: NewBusiness): Promise<{ id: string; slug: string }>;
+  /** Finds a Business by its Slug or an old one. The result has the current Slug, so pages can redirect. */
   findBusiness(slug: string): Promise<Business | null>;
+  /** The Owner renames the Slug. The old one keeps leading here and stays reserved. */
+  renameSlug(
+    currentSlug: string,
+    newSlug: string,
+  ): Promise<{ kind: "ok"; slug: string } | { kind: "invalid" } | { kind: "taken" } | { kind: "business_not_found" }>;
   /** Gives the Customer a Ticket. A phone number (optional) gets them the one SMS alert. */
   join(businessSlug: string, options?: { phone?: string }): Promise<JoinResult>;
   getTicket(token: string): Promise<TicketView | null>;
@@ -331,10 +338,30 @@ export function createQueue({
 
     async findBusiness(slug) {
       const [row] = await db.query<Business>(
-        `select name, slug, timezone from business where slug = $1`,
+        `select name, slug, timezone from business
+          where slug = $1 or id = (select business_id from slug_alias where slug = $1)
+          order by (slug = $1) desc limit 1`,
         [slug],
       );
       return row ?? null;
+    },
+
+    async renameSlug(currentSlug, requested) {
+      const newSlug = requested.trim().toLowerCase();
+      if (!isValidSlug(newSlug)) return { kind: "invalid" };
+      return db.transaction(async (tx) => {
+        const [business] = await tx.query<{ id: string }>(`select id from business where slug = $1 for update`, [
+          currentSlug,
+        ]);
+        if (!business) return { kind: "business_not_found" } as const;
+        if (newSlug === currentSlug) return { kind: "ok", slug: newSlug } as const;
+        // Its own old Slugs are free to take back; everyone else's are reserved.
+        if (await slugInUse(tx, newSlug, business.id)) return { kind: "taken" } as const;
+        await tx.query(`delete from slug_alias where slug = $1`, [newSlug]);
+        await tx.query(`insert into slug_alias (slug, business_id) values ($1, $2)`, [currentSlug, business.id]);
+        await tx.query(`update business set slug = $2 where id = $1`, [business.id, newSlug]);
+        return { kind: "ok", slug: newSlug } as const;
+      });
     },
 
     async join(businessSlug, options = {}) {

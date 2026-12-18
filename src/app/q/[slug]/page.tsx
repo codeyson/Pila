@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { Brand, BellIcon } from "@/components/icons";
 import { LangToggle } from "@/components/lang-toggle";
 import { customerText } from "@/i18n/customer";
 import { getLang } from "@/i18n/server";
 import { getQueue } from "@/queue/server";
+import { businessForPage } from "@/lib/current-slug";
 import { joinQueue } from "./actions";
 import { JoinForm, ResumeTicket } from "./join-client";
 
@@ -24,10 +24,8 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
   await io(); // Queue reads use the current time, so render per request.
   const lang = await getLang();
   const t = customerText(lang);
-  const queue = getQueue();
-  const business = await queue.findBusiness(slug);
-  if (!business) notFound();
-  const status = await queue.getQueueStatus(slug);
+  const business = await businessForPage(slug, (s) => `/q/${s}`);
+  const status = await getQueue().getQueueStatus(business.slug);
 
   const header = (
     <>
