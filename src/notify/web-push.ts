@@ -1,11 +1,13 @@
 import * as webpush from "web-push";
 import type { Notifier, PushMessage, PushTarget } from "./notifier";
 import { logSms } from "./notifier";
+import { createSemaphoreSms } from "./semaphore";
 
 /**
  * The app's Notifier: Web Push with VAPID keys from the environment
- * (npm run vapid-keys makes them), and SMS logged until issue #4.
- * Without VAPID keys, push is switched off.
+ * (npm run vapid-keys makes them), and SMS through Semaphore when
+ * SEMAPHORE_API_KEY is set. Without VAPID keys, push is switched off;
+ * without a Semaphore key, SMS is only logged.
  */
 export function createAppNotifier(): Notifier {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -14,8 +16,13 @@ export function createAppNotifier(): Notifier {
   const pushReady = Boolean(publicKey && privateKey);
   if (pushReady) webpush.setVapidDetails(subject, publicKey!, privateKey!);
 
+  const smsKey = process.env.SEMAPHORE_API_KEY;
+  const sms = smsKey
+    ? createSemaphoreSms({ apiKey: smsKey, senderName: process.env.SEMAPHORE_SENDER_NAME || undefined })
+    : logSms;
+
   return {
-    sms: logSms,
+    sms,
     async push(target: PushTarget, message: PushMessage) {
       if (!pushReady) return "sent";
       try {

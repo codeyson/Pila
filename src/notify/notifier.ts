@@ -51,8 +51,8 @@ export function createFakeNotifier(): Notifier & {
   };
 }
 
-/** Until an SMS provider is chosen (issue #4): log what would be sent. */
+/** When SEMAPHORE_API_KEY is not set (local dev, previews): log what would be sent. */
 export async function logSms(to: string, message: string) {
   // Only the last 2 digits, so logs don't hold Customers' phone numbers.
-  console.log(`[SMS not sent, no provider yet] to ******${to.slice(-2)}: ${message}`);
+  console.log(`[SMS not sent, SEMAPHORE_API_KEY not set] to ******${to.slice(-2)}: ${message}`);
 }
