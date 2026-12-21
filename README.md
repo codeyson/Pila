@@ -20,6 +20,10 @@ Change a Staff PIN with `npm run set-staff-pin -- kuya-barbers 123456`.
 
 The scripts read `.env.local` automatically (Node 22 or newer).
 
+## Deploying on Vercel
+
+Production deploys run `npm run db:migrate` before `next build` (the `vercel-build` script), so new migrations reach the live database on their own. Preview deploys skip it, so an unmerged branch never changes the live database. If a migration fails, the build fails and the previous version stays live.
+
 ## Checks
 
 - `npm test` runs the Queue tests against an in-memory Postgres (PGlite). No database setup needed.
