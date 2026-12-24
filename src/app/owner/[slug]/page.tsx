@@ -8,6 +8,7 @@ import { getQueue } from "@/queue/server";
 import { renameSlug, signOutOwner, updateAlertThreshold, updateStaffPin } from "../actions";
 import { SlugForm, StaffPinForm, ThresholdForm } from "../forms";
 import { baseUrl } from "@/lib/base-url";
+import { InsightsPanel } from "./insights";
 import { SubscriptionNotice } from "../subscription-notice";
 
 export default function OwnerPage({ params, searchParams }: PageProps<"/owner/[slug]">) {
@@ -30,8 +31,13 @@ async function Owner({
   await io(); // Stats use the current time, so render per request.
   if ((await currentOwnerBusiness()) !== slug) redirect("/owner");
   const queue = getQueue();
-  const [business, stats] = await Promise.all([queue.findBusiness(slug), queue.getOwnerStats(slug)]);
-  if (!business || !stats) notFound();
+  const [business, stats, insights, status] = await Promise.all([
+    queue.findBusiness(slug),
+    queue.getOwnerStats(slug),
+    queue.getInsights(slug),
+    queue.getQueueStatus(slug),
+  ]);
+  if (!business || !stats || !insights || !status) notFound();
   const smsPercent = stats.smsMonthlyCap ? Math.min(100, Math.round((stats.smsThisMonth / stats.smsMonthlyCap) * 100)) : 100;
 
   return (
@@ -71,13 +77,17 @@ async function Owner({
         </div>
       )}
 
-      <div className="stats">
+      <div className="stats stats-3">
+        <div className="stat">
+          <span className="label">Waiting now</span>
+          <strong>{status.waitingCount}</strong>
+        </div>
         <div className="stat">
           <span className="label">Served today</span>
           <strong>{stats.servedToday}</strong>
         </div>
         <div className="stat">
-          <span className="label">SMS this month</span>
+          <span className="label">SMS used</span>
           <strong>
             {stats.smsThisMonth}
             <span className="of"> / {stats.smsMonthlyCap}</span>
@@ -87,6 +97,8 @@ async function Owner({
           </div>
         </div>
       </div>
+
+      <InsightsPanel insights={insights} />
 
       <nav className="link-list" aria-label="Shop pages">
         <Link href={`/owner/${slug}/qr`} className="link-row">Print your QR code poster</Link>

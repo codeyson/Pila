@@ -9,6 +9,7 @@ const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: 
 export const metadata: Metadata = {
   title: "Pila",
   description: "Get your number and skip the line. We'll tell you when it's almost your turn.",
+  openGraph: { siteName: "Pila", type: "website" },
 };
 
 export const viewport: Viewport = {

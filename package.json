@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/migrate.mts",
     "create-business": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/create-business.mts",
+    "seed-demo": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/seed-demo.mts",
     "set-staff-pin": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/set-staff-pin.mts",
     "vapid-keys": "tsx --tsconfig tsconfig.json scripts/vapid-keys.mts",
     "set-owner": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/set-owner.mts"

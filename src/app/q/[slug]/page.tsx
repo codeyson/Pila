@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { Brand, BellIcon } from "@/components/icons";
 import { LangToggle } from "@/components/lang-toggle";
-import { customerText } from "@/i18n/customer";
+import { LineView } from "@/components/line-view";
+import { customerText, waitText } from "@/i18n/customer";
 import { getLang } from "@/i18n/server";
 import { getQueue } from "@/queue/server";
 import { businessForPage } from "@/lib/current-slug";
@@ -55,6 +56,29 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
   return (
     <div lang={lang} className="stack">
       {header}
+      {status && status.waitingCount > 0 ? (
+        <section className="shop-now">
+          <dl className="stats">
+            <div className="stat">
+              <dt className="label">{t.waiting}</dt>
+              <dd>{status.waitingCount}</dd>
+            </div>
+            {status.waitMinutes !== null && (
+              <div className="stat">
+                <dt className="label">{t.joinWait}</dt>
+                <dd className="cell-words">{waitText(t, status.waitMinutes)}</dd>
+              </div>
+            )}
+          </dl>
+          <LineView
+            serving={status.nowServing}
+            ahead={status.upNext.slice(0, 4)}
+            more={status.waitingCount - Math.min(4, status.upNext.length)}
+          />
+        </section>
+      ) : (
+        <p className="badge badge-open badge-fit">{t.nobodyWaiting}</p>
+      )}
       <p className="lead">{t.joinLead}</p>
       <JoinForm lang={lang} action={joinQueue.bind(null, business.slug)} />
       <p className="hint">

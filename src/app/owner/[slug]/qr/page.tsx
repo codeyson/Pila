@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { io } from "next/cache";
 import { baseUrl } from "@/lib/base-url";
 import { qrSvg } from "@/lib/qr";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { BackLink } from "@/components/back-link";
 import { TicketIcon } from "@/components/icons";
+import { KapilaFigure } from "@/kapila/figure";
 import { PrintButton } from "../../forms";
 
 export default function QrPosterPage({ params }: PageProps<"/owner/[slug]/qr">) {
@@ -18,6 +20,7 @@ export default function QrPosterPage({ params }: PageProps<"/owner/[slug]/qr">) 
 
 async function QrPoster({ params }: { params: PageProps<"/owner/[slug]/qr">["params"] }) {
   const { slug } = await params;
+  await io(); // Marking the poster opened uses the current time, so render per request.
   if ((await currentOwnerBusiness()) !== slug) redirect("/owner");
   const business = await getQueue().findBusiness(slug);
   if (!business) notFound();
@@ -28,21 +31,39 @@ async function QrPoster({ params }: { params: PageProps<"/owner/[slug]/qr">["par
   return (
     <div className="poster">
       <BackLink href={`/owner/${encodeURIComponent(slug)}`} label="Dashboard" className="no-print" />
-      <p className="poster-brand">
-        <TicketIcon />
-        Pila
-      </p>
-      <h1 className="poster-business">{business.name}</h1>
-      <p className="poster-title">Skip the line. Scan to get a number.</p>
-      <p className="poster-title-tl">Hindi na kailangang pumila. I-scan para kumuha ng numero.</p>
-      {/* The SVG comes from our own QR generator, not from user input. */}
-      <div className="poster-qr" dangerouslySetInnerHTML={{ __html: svg }} />
-      <ol className="poster-steps">
-        <li>Open your phone camera and point it at the code.</li>
-        <li>Tap &ldquo;Get my number&rdquo;. No app needed.</li>
-        <li>Wait anywhere. We&apos;ll tell you when it&apos;s almost your turn.</li>
-      </ol>
-      <p className="poster-url">{joinUrl.replace(/^https?:\/\//, "")}</p>
+      <div className="poster-sheet">
+        <header>
+          <h1 className="poster-business">{business.name}</h1>
+          <p className="poster-title">Don&apos;t stand in line. Scan, then wait anywhere.</p>
+          <p className="poster-title-tl">Huwag nang tumayo sa pila. I-scan, tapos maghintay kahit saan.</p>
+        </header>
+        {/* The SVG comes from our own QR generator, not from user input. */}
+        <div className="poster-qr" dangerouslySetInnerHTML={{ __html: svg }} />
+        <ol className="poster-steps">
+          <li>
+            <strong>Scan</strong> with your phone camera
+          </li>
+          <li>
+            <strong>Tap</strong> &ldquo;Get my number&rdquo;
+          </li>
+          <li>
+            <strong>Wait</strong> anywhere until your turn
+          </li>
+        </ol>
+        <div className="poster-line" aria-hidden="true">
+          {[2, 1, 5, 6, 8, 11].map((n) => (
+            <KapilaFigure key={n} number={n} />
+          ))}
+        </div>
+        <footer>
+          <p className="poster-brand">
+            <TicketIcon />
+            Pila
+          </p>
+          <p className="poster-url">{joinUrl.replace(/^https?:\/\//, "")}</p>
+          <p>No phone? Ask the staff for a number.</p>
+        </footer>
+      </div>
       <PrintButton />
     </div>
   );

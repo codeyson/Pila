@@ -1,7 +1,7 @@
 "use server";
 
 import { getQueue } from "@/queue/server";
-import type { TicketView } from "@/queue/queue";
+import type { Rating, TicketView } from "@/queue/queue";
 import type { PushTarget } from "@/notify/notifier";
 import { isKnownPushEndpoint } from "@/notify/push-endpoint";
 
@@ -26,4 +26,9 @@ export async function savePushSubscription(token: string, subscription: PushTarg
   if (!isKnownPushEndpoint(subscription?.endpoint)) return false;
   if (typeof subscription.keys?.p256dh !== "string" || typeof subscription.keys?.auth !== "string") return false;
   return getQueue().savePushSubscription(token, subscription);
+}
+
+/** The served Customer says how it went. */
+export async function rateVisit(token: string, rating: Rating): Promise<boolean> {
+  return getQueue().rate(token, rating);
 }

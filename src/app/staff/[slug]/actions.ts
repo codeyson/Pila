@@ -3,7 +3,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getQueue } from "@/queue/server";
-import { GRACE_PERIOD_MS, type QueueStatus } from "@/queue/queue";
+import { baseUrl } from "@/lib/base-url";
+import { qrSvg } from "@/lib/qr";
+import { GRACE_PERIOD_MS, type StaffView } from "@/queue/queue";
 import { getStaff, isStaffOf, staffCookieFor, staffCookieName } from "@/staff/server";
 
 export type SignInState = { error: string | null };
@@ -34,8 +36,8 @@ export async function signOutStaff(slug: string) {
   redirect(`/staff/${encodeURIComponent(slug)}`);
 }
 
-export type StaffOutcome = { status: QueueStatus; message: string };
-export type StaffActionKind = "callNext" | "skip" | "markServed" | "undo" | "close" | "open";
+export type StaffOutcome = { status: StaffView; message: string };
+export type StaffActionKind = "callNext" | "recall" | "skip" | "markServed" | "undo" | "close" | "open";
 
 const LOCKED_MESSAGE = "The line can't open: the shop's Pila subscription needs payment. Ask the owner.";
 
@@ -45,6 +47,10 @@ async function runStaffAction(slug: string, kind: StaffActionKind): Promise<stri
     case "callNext": {
       const r = await queue.callNext(slug);
       return r.kind === "called" ? `Now calling number ${r.number}.` : "Nobody is waiting right now.";
+    }
+    case "recall": {
+      const r = await queue.recall(slug);
+      return r.kind === "recalled" ? `Calling number ${r.number} again.` : "Nobody is being called right now.";
     }
     case "skip": {
       const r = await queue.skip(slug);
@@ -70,10 +76,45 @@ async function runStaffAction(slug: string, kind: StaffActionKind): Promise<stri
   }
 }
 
-export async function staffAction(slug: string, kind: StaffActionKind): Promise<StaffOutcome> {
+async function requireStaff(slug: string) {
   if (!(await isStaffOf(slug))) redirect(`/staff/${encodeURIComponent(slug)}`);
-  const message = await runStaffAction(slug, kind);
-  const status = await getQueue().getQueueStatus(slug);
+}
+
+async function currentView(slug: string): Promise<StaffView> {
+  const status = await getQueue().getStaffView(slug);
   if (!status) redirect("/");
-  return { status, message };
+  return status;
+}
+
+export async function staffAction(slug: string, kind: StaffActionKind): Promise<StaffOutcome> {
+  await requireStaff(slug);
+  const message = await runStaffAction(slug, kind);
+  return { status: await currentView(slug), message };
+}
+
+export async function setPriority(slug: string, number: number, priority: boolean): Promise<StaffOutcome> {
+  await requireStaff(slug);
+  const done = await getQueue().setPriority(slug, number, priority);
+  const message = !done
+    ? `Number ${number} isn't waiting anymore.`
+    : priority
+      ? `Number ${number} is in the priority lane.`
+      : `Number ${number} is back in the regular line.`;
+  return { status: await currentView(slug), message };
+}
+
+/** The Number just given to a walk-in, with a QR code a companion can scan to follow it. */
+export type WalkInOutcome = StaffOutcome & { walkIn: { number: number; qr: string } | null };
+
+export async function addWalkIn(slug: string, priority: boolean): Promise<WalkInOutcome> {
+  await requireStaff(slug);
+  const result = await getQueue().addWalkIn(slug, { priority });
+  if (result.kind !== "joined") {
+    return { status: await currentView(slug), message: LOCKED_MESSAGE, walkIn: null };
+  }
+  return {
+    status: await currentView(slug),
+    message: "",
+    walkIn: { number: result.number, qr: await qrSvg(`${await baseUrl()}/t/${result.token}`, "#000000") },
+  };
 }
