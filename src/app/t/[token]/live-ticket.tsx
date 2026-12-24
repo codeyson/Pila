@@ -8,19 +8,26 @@ import { LineView } from "@/components/line-view";
 import { customerText, waitText, type CustomerText, type Lang } from "@/i18n/customer";
 import { KapilaFigure } from "@/kapila/figure";
 import { kapilaFor } from "@/kapila/kapila";
+import { BRAND } from "@/lib/brand";
 import { chime } from "@/lib/chime";
 import type { TicketView } from "@/queue/queue";
+import { onceOnline, rethrowUnlessOffline } from "@/lib/connection";
+import { useStayAwake } from "@/lib/use-stay-awake";
+import { OfflineNote } from "@/components/offline-note";
 import { usePoll } from "@/lib/use-poll";
 import { leaveQueue, returnToQueue } from "./actions";
 import { NotifyButton } from "./notify-button";
 import { RateVisit } from "./rate-visit";
 import { YourTurn } from "./your-turn";
 
-/** One contextual sentence for the Ticket's state; also what screen readers announce. */
+/** With this many people ahead or fewer, the Customer should already be back at the shop. */
+const STAY_CLOSE = 3;
+
+/** What to do now, in one sentence. The numbers themselves are on the Ticket. */
 function statusMessage(ticket: TicketView, t: CustomerText): string {
   switch (ticket.status) {
     case "waiting":
-      return ticket.peopleAhead === 0 ? t.statusNext : t.statusAhead(ticket.peopleAhead);
+      return ticket.peopleAhead === 0 ? t.statusNext : ticket.peopleAhead <= STAY_CLOSE ? t.statusSoon : t.statusFree(STAY_CLOSE);
     case "called":
       return t.statusCalled;
     case "skipped":
@@ -56,7 +63,7 @@ const finished = new Set<TicketView["status"]>(["served", "expired", "left"]);
 
 export function LiveTicket({ token, initial, lang }: { token: string; initial: TicketView; lang: Lang }) {
   const t = customerText(lang);
-  const [ticket, setTicket] = usePoll<TicketView>(
+  const [ticket, setTicket, staleSince] = usePoll<TicketView>(
     `/api/tickets/${encodeURIComponent(token)}`,
     initial,
     finished.has(initial.status) ? 60_000 : 3000,
@@ -78,8 +85,22 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
   const [tooLate, setTooLate] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
 
-  function imBack() {
+  const [failed, setFailed] = useState(false);
+  function work(action: () => Promise<void>) {
+    setFailed(false);
     startWork(async () => {
+      try {
+        await action();
+      } catch (error) {
+        rethrowUnlessOffline(error);
+        setFailed(true);
+        onceOnline(() => setFailed(false));
+      }
+    });
+  }
+
+  function imBack() {
+    work(async () => {
       const outcome = await returnToQueue(token);
       if (outcome.ticket) setTicket(outcome.ticket);
       setTooLate(outcome.tooLate);
@@ -87,12 +108,24 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
   }
 
   function leave() {
-    startWork(async () => {
+    work(async () => {
       const next = await leaveQueue(token);
       if (next) setTicket(next);
       setConfirmLeave(false);
     });
   }
+
+  // The tab itself tells how it's going, for people who switch to another app or tab.
+  const tabTitle =
+    ticket.status === "called"
+      ? t.calledTitle
+      : ticket.status === "waiting"
+        ? `${ticket.number} · ${ticket.peopleAhead === 0 ? t.tabNext : t.tabAhead(ticket.peopleAhead)}`
+        : `${ticket.number} · ${BRAND}`;
+  useEffect(() => {
+    document.title = tabTitle;
+  }, [tabTitle]);
+  useStayAwake(ticket.status === "called" || (ticket.status === "waiting" && ticket.peopleAhead <= 1));
 
   const kapila = kapilaFor(ticket.number);
   const canLeave = ticket.status === "waiting" || ticket.status === "skipped";
@@ -100,6 +133,7 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
   return (
     <div className="pair">
       <div className="stack">
+        <OfflineNote since={staleSince} text={t.offline} />
         <section className="ticket" data-tone={tone[ticket.status]} aria-label={t.yourNumber}>
           <header className="ticket-head">
             <span>{t.yourNumber}</span>
@@ -155,8 +189,10 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
       </div>
       <div className="stack ticket-side">
         <p className="status" role="status" aria-atomic="true">
+          {ticket.status === "waiting" && <span className="sr-only">{t.statusAhead(ticket.peopleAhead)} </span>}
           {statusMessage(ticket, t)}
         </p>
+        {ticket.status === "waiting" && <NotifyButton token={token} lang={lang} />}
         {ticket.status === "waiting" && (ticket.priority || ticket.priorityAhead > 0) && (
           <p className="note">{ticket.priority ? t.priorityYou : t.priorityAhead}</p>
         )}
@@ -183,7 +219,11 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
             {t.tooLate}
           </p>
         )}
-        {ticket.status === "waiting" && <NotifyButton token={token} lang={lang} />}
+        {failed && (
+          <p className="field-error" role="alert">
+            {t.offlineTry}
+          </p>
+        )}
         {ticket.status === "waiting" && (
           <section className="fact" aria-labelledby="fact-title">
             <h2 id="fact-title">{t.meet(kapila.name, kapila.english)}</h2>

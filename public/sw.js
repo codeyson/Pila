@@ -1,12 +1,13 @@
 // Pila service worker: shows push notifications from the Ticket page.
 self.addEventListener("push", (event) => {
-  let data = { title: "Pila", body: "Your place in line changed.", url: "/" };
+  let data = { title: "PilaPilot", body: "Your place in line changed.", url: "/" };
   try {
     data = { ...data, ...event.data.json() };
   } catch {}
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
+      icon: "/pilot-192.png",
       data: { url: data.url },
       tag: "pila-ticket",
       renotify: true,

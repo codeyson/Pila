@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getQueue } from "@/queue/server";
@@ -61,9 +62,16 @@ export async function renameSlug(slug: string, _prev: FormState, formData: FormD
 
 export async function updateStaffPin(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   await requireOwner(slug);
+  const before = await getQueue().getOwnerStats(slug);
   try {
     await getStaff().setPin(slug, String(formData.get("pin") ?? "").trim());
-    return { error: null, ok: "Staff PIN changed. Staff phones need to sign in again with the new PIN." };
+    revalidatePath(`/owner/${slug}`); // The first PIN brings out the Staff link and ticks Get started.
+    return {
+      error: null,
+      ok: before?.staffPinSet
+        ? "Staff PIN changed. Staff phones need to sign in again with the new PIN."
+        : "Staff PIN set. Now send your workers the Staff link and tell them the PIN.",
+    };
   } catch {
     return { error: "The Staff PIN must be 6 to 8 digits.", ok: null };
   }

@@ -62,7 +62,7 @@ export function DemoShop() {
   return (
     <section className="demo" aria-labelledby="demo-title">
       <h2 id="demo-title" className="sr-only">
-        Try it: a shop running on Pila
+        Try it: a shop running on PilaPilot
       </h2>
 
       <div className="demo-tv" data-called={called} aria-hidden="true">

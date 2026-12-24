@@ -6,7 +6,7 @@ import { getQueue } from "@/queue/server";
 import { baseUrl } from "@/lib/base-url";
 import { qrSvg } from "@/lib/qr";
 import { GRACE_PERIOD_MS, type StaffView } from "@/queue/queue";
-import { getStaff, isStaffOf, staffCookieFor, staffCookieName } from "@/staff/server";
+import { canRunLine, getStaff, staffCookieFor, staffCookieName } from "@/staff/server";
 
 export type SignInState = { error: string | null };
 
@@ -39,7 +39,7 @@ export async function signOutStaff(slug: string) {
 export type StaffOutcome = { status: StaffView; message: string };
 export type StaffActionKind = "callNext" | "recall" | "skip" | "markServed" | "undo" | "close" | "open";
 
-const LOCKED_MESSAGE = "The line can't open: the shop's Pila subscription needs payment. Ask the owner.";
+const LOCKED_MESSAGE = "The line can't open: the shop's PilaPilot subscription needs payment. Ask the owner.";
 
 async function runStaffAction(slug: string, kind: StaffActionKind): Promise<string> {
   const queue = getQueue();
@@ -77,7 +77,7 @@ async function runStaffAction(slug: string, kind: StaffActionKind): Promise<stri
 }
 
 async function requireStaff(slug: string) {
-  if (!(await isStaffOf(slug))) redirect(`/staff/${encodeURIComponent(slug)}`);
+  if (!(await canRunLine(slug))) redirect(`/staff/${encodeURIComponent(slug)}`);
 }
 
 async function currentView(slug: string): Promise<StaffView> {
@@ -89,6 +89,17 @@ async function currentView(slug: string): Promise<StaffView> {
 export async function staffAction(slug: string, kind: StaffActionKind): Promise<StaffOutcome> {
   await requireStaff(slug);
   const message = await runStaffAction(slug, kind);
+  return { status: await currentView(slug), message };
+}
+
+/** A skipped Customer is back at the counter. For Customers without a phone, who can't tap "I'm back". */
+export async function bringBack(slug: string, number: number): Promise<StaffOutcome> {
+  await requireStaff(slug);
+  const result = await getQueue().bringBack(slug, number);
+  const message =
+    result.kind === "returned"
+      ? `Number ${number} is back in line and goes next.`
+      : `Number ${number}'s ${GRACE_PERIOD_MS / 60_000} minutes are up. Give them a new number.`;
   return { status: await currentView(slug), message };
 }
 

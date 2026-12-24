@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Door } from "@/components/door";
@@ -8,9 +10,11 @@ import { currentOwnerBusiness } from "@/owner/server";
 import { signInOwner } from "./actions";
 import { SignInForm } from "./forms";
 
+export const metadata: Metadata = { title: "Owner sign in" };
+
 export default function OwnerSignInPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <OwnerSignIn />
     </Suspense>
   );
@@ -33,7 +37,7 @@ async function OwnerSignIn() {
       >
         <SignInForm action={signInOwner} />
         <p className="hint">
-          New to Pila? <Link href="/signup">Start a free 14-day trial</Link>
+          New to PilaPilot? <Link href="/signup">Start a free 14-day trial</Link>
         </p>
       </Door>
     </>

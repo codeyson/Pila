@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { notFound, redirect } from "next/navigation";
 import { io } from "next/cache";
 import { baseUrl } from "@/lib/base-url";
@@ -7,13 +9,15 @@ import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { BackLink } from "@/components/back-link";
 import { ShopName } from "@/components/shop-name";
-import { TicketIcon } from "@/components/icons";
-import { KapilaFigure } from "@/kapila/figure";
+import { BRAND, TAGLINE } from "@/lib/brand";
+import { KapilaFigure, PilotMark } from "@/kapila/figure";
 import { PrintButton } from "../../forms";
+
+export const metadata: Metadata = { title: "QR poster" };
 
 export default function QrPosterPage({ params }: PageProps<"/owner/[slug]/qr">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <QrPoster params={params} />
     </Suspense>
   );
@@ -61,10 +65,12 @@ async function QrPoster({ params }: { params: PageProps<"/owner/[slug]/qr">["par
         </div>
         <footer>
           <p className="poster-brand">
-            <TicketIcon />
-            Pila
+            <PilotMark />
+            {BRAND}
           </p>
-          <p>No phone? Ask the staff for a number.</p>
+          <p>
+            <strong>{TAGLINE}</strong> No phone? Ask the staff for a number.
+          </p>
         </footer>
       </div>
       <PrintButton />

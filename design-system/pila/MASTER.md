@@ -263,3 +263,10 @@ Built with the Hallmark skill (`.claude/skills/hallmark`). Fred chose the theme 
 - **TV:** every size is a multiple of `--u`, the smaller of 1% of the width and a share of the height, so the Next row never falls off the bottom. Don't use `vw` there.
 - **A phone on its side:** "your turn" sets the animal beside the Number.
 - **Long lines on the Staff screen:** 8 rows, then "Show all". On a computer Call next stays in view.
+
+### PilaPilot (2026-12-25)
+
+- **Name and tagline** come from `src/lib/brand.ts`: PilaPilot, "Sit back. Kami na sa pila." Lowercase "pila" stays the everyday word for a line. Old cookie, storage and repository names keep "pila".
+- **The pilot** marks the product: wordmark, app icon, sign-in pages, the TV with nobody called, error and not-found pages. Never on a Ticket.
+- **No signal:** keep the last known line on screen, say how old it is (`OfflineNote`), and turn a failed tap into a message (`src/lib/connection.ts`). A page is never replaced by an error.
+- **The Ticket says what to do** ("You can step out", "Almost your turn"), since the numbers are already on it.

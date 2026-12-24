@@ -1,5 +1,8 @@
 // Inline SVG icons (Lucide-style strokes). Decorative: hidden from screen readers.
 
+import { PilotMark } from "@/kapila/figure";
+import { BRAND } from "@/lib/brand";
+
 const base = {
   viewBox: "0 0 24 24",
   fill: "none",
@@ -9,15 +12,6 @@ const base = {
   strokeLinejoin: "round" as const,
   "aria-hidden": true,
 };
-
-export function TicketIcon() {
-  return (
-    <svg {...base}>
-      <path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4Z" />
-      <path d="M13 6v2M13 11v2M13 16v2" />
-    </svg>
-  );
-}
 
 export function BellIcon() {
   return (
@@ -39,8 +33,8 @@ export function BookmarkIcon() {
 export function Brand() {
   return (
     <p className="brand">
-      <TicketIcon />
-      Pila
+      <PilotMark />
+      {BRAND}
     </p>
   );
 }
@@ -103,6 +97,22 @@ export function ExpandIcon() {
   return (
     <svg {...base}>
       <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+    </svg>
+  );
+}
+
+export function OfflineIcon() {
+  return (
+    <svg {...base}>
+      <path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.8a10 10 0 0 1 5-2.7M19 12.8a10 10 0 0 0-2.3-1.7M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.3-3.8M12 20v.01" />
+    </svg>
+  );
+}
+
+export function ShareIcon() {
+  return (
+    <svg {...base}>
+      <path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
     </svg>
   );
 }

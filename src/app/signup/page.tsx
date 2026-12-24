@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Door } from "@/components/door";
@@ -10,9 +12,11 @@ import { PRICE_LINE } from "@/lib/pricing";
 import { signUp } from "./actions";
 import { SignUpForm } from "./signup-form";
 
+export const metadata: Metadata = { title: "Start your free trial" };
+
 export default function SignUpPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <SignUp />
     </Suspense>
   );
@@ -37,7 +41,7 @@ async function SignUp() {
       >
         <SignUpForm action={signUp} baseUrl={await baseUrl()} />
         <p className="hint">
-          Already on Pila? <Link href="/owner">Owner sign in</Link>
+          Already on PilaPilot? <Link href="/owner">Owner sign in</Link>
         </p>
       </Door>
     </>

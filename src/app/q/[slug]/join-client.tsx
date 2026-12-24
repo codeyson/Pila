@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { customerText, type Lang } from "@/i18n/customer";
 import { forgetTicket, readTodaysTicket } from "@/lib/remembered-ticket";
+import { orOffline } from "@/lib/connection";
 import { SMS_ON } from "@/lib/sms";
 import type { JoinState } from "./actions";
 
@@ -15,7 +16,10 @@ export function JoinForm({
   action: (prev: JoinState, formData: FormData) => Promise<JoinState>;
 }) {
   const t = customerText(lang);
-  const [state, formAction, pending] = useActionState(action, { error: null, phone: "" });
+  const [state, formAction, pending] = useActionState(
+    orOffline<JoinState>(action, (_prev, formData) => ({ error: "offline", phone: String(formData.get("phone") ?? "") })),
+    { error: null, phone: "" },
+  );
   return (
     <form action={formAction} className="form">
       {SMS_ON && (
@@ -32,18 +36,23 @@ export function JoinForm({
             autoComplete="tel-national"
             placeholder="0917 123 4567"
             defaultValue={state.phone}
-            aria-invalid={state.error ? true : undefined}
-            aria-describedby={state.error ? "phone-error phone-help" : "phone-help"}
+            aria-invalid={state.error === "invalid_phone" ? true : undefined}
+            aria-describedby={state.error === "invalid_phone" ? "phone-error phone-help" : "phone-help"}
           />
           <p id="phone-help" className="field-help">
             {t.phoneHelp}
           </p>
-          {state.error && (
+          {state.error === "invalid_phone" && (
             <p id="phone-error" className="field-error" role="alert">
               {t.invalidPhone}
             </p>
           )}
         </>
+      )}
+      {state.error === "offline" && (
+        <p className="field-error" role="alert">
+          {t.offlineTry}
+        </p>
       )}
       <button className="button" type="submit" disabled={pending} aria-busy={pending}>
         {pending && <span className="spinner" aria-hidden="true" />}

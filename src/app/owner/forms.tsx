@@ -1,10 +1,17 @@
 "use client";
 
 import { useActionState } from "react";
+import { PasswordInput } from "@/components/password-input";
+import { NO_CONNECTION, orOffline } from "@/lib/connection";
 import type { FormState } from "./actions";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 const empty: FormState = { error: null, ok: null };
+/** Keeps what was typed in the form's first field, except a PIN. */
+const offline = (_prev: FormState, formData: FormData): FormState => {
+  const typed = formData.get("email") ?? formData.get("threshold") ?? formData.get("slug");
+  return { error: NO_CONNECTION, ok: null, value: typed === null ? undefined : String(typed) };
+};
 
 function Feedback({ state, id }: { state: FormState; id: string }) {
   if (state.error)
@@ -23,7 +30,7 @@ function Feedback({ state, id }: { state: FormState; id: string }) {
 }
 
 export function SignInForm({ action }: { action: Action }) {
-  const [state, formAction, pending] = useActionState(action, empty);
+  const [state, formAction, pending] = useActionState(orOffline(action, offline), empty);
   return (
     <form action={formAction} className="form">
       <label htmlFor="email" className="field-label">Email</label>
@@ -38,21 +45,21 @@ export function SignInForm({ action }: { action: Action }) {
         required
       />
       <label htmlFor="password" className="field-label">Password</label>
-      <input id="password" name="password" type="password" autoComplete="current-password" className="input input-text" required />
+      <PasswordInput id="password" name="password" autoComplete="current-password" required />
       <Feedback state={state} id="signin-feedback" />
       <button className="button" type="submit" disabled={pending} aria-busy={pending}>
         {pending && <span className="spinner" aria-hidden="true" />}
         {pending ? "Signing in…" : "Sign in"}
       </button>
       <p className="field-help">
-        Forgot your password? Message the Pila team on the number you used to sign up, and we&apos;ll reset it.
+        Forgot your password? Message the PilaPilot team on the number you used to sign up, and we&apos;ll reset it.
       </p>
     </form>
   );
 }
 
 export function ThresholdForm({ action, current }: { action: Action; current: number }) {
-  const [state, formAction, pending] = useActionState(action, empty);
+  const [state, formAction, pending] = useActionState(orOffline(action, offline), empty);
   return (
     <form action={formAction} className="form">
       <label htmlFor="threshold" className="field-label">Send the SMS when this many people are ahead</label>
@@ -80,11 +87,11 @@ export function ThresholdForm({ action, current }: { action: Action; current: nu
   );
 }
 
-export function StaffPinForm({ action }: { action: Action }) {
-  const [state, formAction, pending] = useActionState(action, empty);
+export function StaffPinForm({ action, isSet }: { action: Action; isSet: boolean }) {
+  const [state, formAction, pending] = useActionState(orOffline(action, offline), empty);
   return (
     <form action={formAction} className="form">
-      <label htmlFor="pin" className="field-label">New Staff PIN</label>
+      <label htmlFor="pin" className="field-label">{isSet ? "New Staff PIN" : "Choose a Staff PIN"}</label>
       <input
         id="pin"
         name="pin"
@@ -98,18 +105,20 @@ export function StaffPinForm({ action }: { action: Action }) {
         required
       />
       <p id="pin-help" className="field-help">
-        6 to 8 digits. Changing it signs out every staff phone.
+        {isSet
+          ? "6 to 8 digits. Changing it signs out every staff phone."
+          : "6 to 8 digits. Your workers type it once on their phone to run the line."}
       </p>
       <Feedback state={state} id="pin-feedback" />
       <button className="button button-secondary" type="submit" disabled={pending}>
-        {pending ? "Changing…" : "Change Staff PIN"}
+        {pending ? "Saving…" : isSet ? "Change Staff PIN" : "Set Staff PIN"}
       </button>
     </form>
   );
 }
 
 export function SlugForm({ action, current, host }: { action: Action; current: string; host: string }) {
-  const [state, formAction, pending] = useActionState(action, empty);
+  const [state, formAction, pending] = useActionState(orOffline(action, offline), empty);
   return (
     <form action={formAction} className="form">
       <label htmlFor="slug" className="field-label">Your link</label>
