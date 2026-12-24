@@ -1,7 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand, QrIcon } from "@/components/icons";
-import { PRICE_LINE, PRICE_PESOS, SMS_PER_MONTH, TRIAL_DAYS } from "@/lib/pricing";
-import { HomeTicket } from "./home-ticket";
+import { KapilaFigure } from "@/kapila/figure";
+import { CAST } from "@/kapila/kapila";
+import { PRICE_PESOS, TRIAL_DAYS } from "@/lib/pricing";
+import { DemoShop } from "./demo-shop";
+
+// What a shop owner sees when the link is shared in Messenger.
+export const metadata: Metadata = {
+  title: "Pila: let your customers wait anywhere",
+  description: "A virtual queue for clinics, barbers and small shops in the Philippines. Set up in 2 minutes.",
+};
 
 // The sales page for shop owners. Customers get their number only from the QR code
 // in the shop, so there is deliberately no way to join a line from here.
@@ -22,24 +31,23 @@ export default function Home() {
 
       <div className="desk">
         <section className="wrap hero" aria-labelledby="hero-title">
-          <div>
+          <div className="hero-words">
             <h1 id="hero-title">Let your customers wait anywhere.</h1>
-            <p className="lead">They scan a QR code and get a text near their turn.</p>
-            <div className="hero-actions">
-              <Link className="button" href="/signup">
-                Start free {TRIAL_DAYS}-day trial
-              </Link>
-              <Link className="button button-secondary" href="/owner">
-                Owner sign in
-              </Link>
+            <div>
+              <p className="lead">
+                They scan a QR code and get a number on their phone. You tap one button. Go on, run the shop below.
+              </p>
+              <div className="hero-actions">
+                <Link className="button" href="/signup">
+                  Start free {TRIAL_DAYS}-day trial
+                </Link>
+              </div>
+              <p className="hero-price">
+                Then ₱{PRICE_PESOS} a month. Set up in 2 minutes.
+              </p>
             </div>
-            <p className="hero-price">
-              Free for {TRIAL_DAYS} days, then {PRICE_LINE}. Set up in 2 minutes.
-            </p>
           </div>
-          <div className="hero-stage">
-            <HomeTicket />
-          </div>
+          <DemoShop />
         </section>
       </div>
 
@@ -53,76 +61,61 @@ export default function Home() {
         </aside>
       </div>
 
-      <section className="wrap section section-first" aria-labelledby="day-title">
+      <section className="wrap section section-first" aria-labelledby="cast-title">
         <div className="section-head">
-          <h2 id="day-title">How a day runs with Pila</h2>
-          <p>Three screens, all in the browser. Nothing to install for you or your customers.</p>
+          <h2 id="cast-title">Every number comes with a ka-pila</h2>
+          <p>
+            Each ticket gets a Philippine animal. When 24 comes up, the paniki is on the TV too, so even a child or a lola
+            without her glasses knows whose turn it is.
+          </p>
         </div>
-        <ol className="day">
-          <li>
-            <div className="day-piece" aria-hidden="true">
-              <div className="mini-qr">
-                <QrIcon />
-              </div>
-            </div>
-            <span className="day-who">Your customer</span>
-            <h3>Scans the poster and gets a number</h3>
-            <p>No app and no sign-up. They sit down or run an errand, and get a text when they&apos;re almost up.</p>
-          </li>
-          <li>
-            <div className="day-piece" aria-hidden="true">
-              <div className="mini-key">
-                <span className="button button-xl">Call next</span>
-                <span className="label">Waiting: 6</span>
-              </div>
-            </div>
-            <span className="day-who">Your staff</span>
-            <h3>Tap Call next on any phone</h3>
-            <p>They sign in with a Staff PIN. Skip a no-show and that customer gets 5 minutes to come back.</p>
-          </li>
-          <li>
-            <div className="day-piece" aria-hidden="true">
-              <div className="mini-tv">
-                <span>Now serving</span>
-                <strong>24</strong>
-              </div>
-            </div>
-            <span className="day-who">Your TV</span>
-            <h3>Shows who is being served</h3>
-            <p>Open the display on any TV or tablet with a browser. It carries the QR code too.</p>
-          </li>
-        </ol>
+        <ul className="cast">
+          {CAST.map((animal, i) => (
+            <li key={animal.id}>
+              <KapilaFigure number={i + 1} />
+              <span>{animal.name}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="wrap section" aria-labelledby="get-title">
         <div className="section-head">
-          <h2 id="get-title">Everything a small shop needs</h2>
-          <p>Made for barbers, clinics, repair shops and any counter with a line.</p>
+          <h2 id="get-title">Made for a real Filipino counter</h2>
+          <p>For clinics, barbers, repair shops and anywhere people ask who&apos;s last in line.</p>
         </div>
         <ul className="ledger">
           <li>
-            <strong>One SMS near their turn</strong>
-            <span>You choose how many people ahead. 3 works for most shops.</span>
+            <strong>A priority lane</strong>
+            <span>One tap puts a senior, PWD or pregnant customer first. Everyone else sees why.</span>
           </li>
           <li>
-            <strong>Phone alerts</strong>
-            <span>Customers who turn them on are alerted on every call.</span>
+            <strong>No phone, no problem</strong>
+            <span>Staff can give a walk-in number. A companion can follow it on their own phone.</span>
+          </li>
+          <li>
+            <strong>An honest wait time</strong>
+            <span>Worked out from how fast your own shop is moving, not a made-up number.</span>
+          </li>
+          <li>
+            <strong>A TV that calls the number</strong>
+            <span>Any TV or tablet with a browser. It rings, says the number and fills the screen.</span>
+          </li>
+          <li>
+            <strong>Alerts on their phone</strong>
+            <span>Customers who turn them on hear about every call, even outside the shop.</span>
+          </li>
+          <li>
+            <strong>Your week in numbers</strong>
+            <span>Your busiest hour, the usual wait, and how many customers said it was great.</span>
           </li>
           <li>
             <strong>English and Tagalog</strong>
-            <span>Customers switch language with one tap.</span>
+            <span>Customers switch with one tap. Nothing to install and no account to make.</span>
           </li>
           <li>
-            <strong>A printable QR poster</strong>
-            <span>Print it from your dashboard and tape it by the door.</span>
-          </li>
-          <li>
-            <strong>Numbers start at 1 each day</strong>
-            <span>The line clears at midnight, with every phone number in it.</span>
-          </li>
-          <li>
-            <strong>Your own link</strong>
-            <span>Your shop&apos;s name in the address, and you can change it.</span>
+            <strong>A poster, ready to print</strong>
+            <span>Your shop&apos;s name and QR code on A4. Tape it by the door and you&apos;re open.</span>
           </li>
         </ul>
       </section>
@@ -146,8 +139,8 @@ export default function Home() {
                   <span>₱{PRICE_PESOS} a month</span>
                 </li>
                 <li>
-                  <span>SMS included</span>
-                  <span>{SMS_PER_MONTH} a month</span>
+                  <span>Customers and staff phones</span>
+                  <span>As many as you like</span>
                 </li>
                 <li>
                   <span>Pay by</span>

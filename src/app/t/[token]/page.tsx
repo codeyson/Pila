@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { Brand } from "@/components/icons";
 import { LangToggle } from "@/components/lang-toggle";
+import { ShopName } from "@/components/shop-name";
 import { customerText } from "@/i18n/customer";
 import { getLang } from "@/i18n/server";
 import { getQueue } from "@/queue/server";
@@ -32,7 +33,7 @@ async function Ticket({ params }: { params: PageProps<"/t/[token]">["params"] })
         <Brand />
         <LangToggle lang={lang} label={t.language} />
       </div>
-      <h1 className="business">{ticket.businessName}</h1>
+      <ShopName name={ticket.businessName} />
       <LiveTicket token={token} initial={ticket} lang={lang} />
     </div>
   );

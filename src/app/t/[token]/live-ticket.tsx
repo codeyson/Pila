@@ -4,11 +4,17 @@ import Link from "next/link";
 import { BookmarkIcon } from "@/components/icons";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { customerText, type CustomerText, type Lang } from "@/i18n/customer";
+import { LineView } from "@/components/line-view";
+import { customerText, waitText, type CustomerText, type Lang } from "@/i18n/customer";
+import { KapilaFigure } from "@/kapila/figure";
+import { kapilaFor } from "@/kapila/kapila";
+import { chime } from "@/lib/chime";
 import type { TicketView } from "@/queue/queue";
 import { usePoll } from "@/lib/use-poll";
 import { leaveQueue, returnToQueue } from "./actions";
 import { NotifyButton } from "./notify-button";
+import { RateVisit } from "./rate-visit";
+import { YourTurn } from "./your-turn";
 
 /** One contextual sentence for the Ticket's state; also what screen readers announce. */
 function statusMessage(ticket: TicketView, t: CustomerText): string {
@@ -56,12 +62,17 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
     finished.has(initial.status) ? 60_000 : 3000,
   );
 
-  // Buzz the phone once when the Ticket is called.
-  const lastStatus = useRef(ticket.status);
+  // Ring once per call: when the Ticket is called, and each time Staff tap Call again.
+  const lastRing = useRef(ticket.rungAt);
   useEffect(() => {
-    if (ticket.status === "called" && lastStatus.current !== "called") navigator.vibrate?.([300, 150, 300]);
-    lastStatus.current = ticket.status;
-  }, [ticket.status]);
+    if (ticket.rungAt && ticket.rungAt !== lastRing.current) {
+      navigator.vibrate?.([300, 150, 300, 150, 600]);
+      chime();
+    }
+    lastRing.current = ticket.rungAt;
+  }, [ticket.rungAt]);
+  // The full-screen call stays until the Customer answers it; a new ring opens it again.
+  const [answered, setAnswered] = useState<string | null>(null);
 
   const [working, startWork] = useTransition();
   const [tooLate, setTooLate] = useState(false);
@@ -83,82 +94,155 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
     });
   }
 
+  const kapila = kapilaFor(ticket.number);
   const canLeave = ticket.status === "waiting" || ticket.status === "skipped";
 
   return (
-    <>
-      <section className="ticket" data-tone={tone[ticket.status]} aria-label={t.yourNumber}>
-        <header className="ticket-head">
-          <span>{t.yourNumber}</span>
-          <span className="figure">{ticketDay(ticket.day, lang)}</span>
-        </header>
-        <div className="ticket-body">
-          <p className="number">{ticket.number}</p>
-        </div>
-        {ticket.status === "waiting" && (
-          <dl className="ticket-cells">
+    <div className="pair">
+      <div className="stack">
+        <section className="ticket" data-tone={tone[ticket.status]} aria-label={t.yourNumber}>
+          <header className="ticket-head">
+            <span>{t.yourNumber}</span>
+            <span className="figure">{ticketDay(ticket.day, lang)}</span>
+          </header>
+          <div className="ticket-body ticket-body-kapila">
             <div>
-              <dt>{t.nowServing}</dt>
-              <dd>{ticket.nowServing ?? "–"}</dd>
+              <p className="number" data-digits={String(ticket.number).length}>
+                {ticket.number}
+              </p>
+              <p className="ticket-kapila-name">{t.youAre(kapila.name)}</p>
             </div>
-            <div>
-              <dt>{t.aheadOfYou}</dt>
-              <dd>{ticket.peopleAhead}</dd>
-            </div>
-          </dl>
-        )}
-      </section>
-      <p className="status" role="status" aria-atomic="true">
-        {statusMessage(ticket, t)}
-      </p>
-      {ticket.status === "skipped" && ticket.graceEndsAt && (
-        <>
-          <Countdown until={ticket.graceEndsAt} label={t.timeLeft} />
-          <button className="button button-attention" type="button" onClick={imBack} disabled={working} aria-busy={working}>
-            {working && <span className="spinner" aria-hidden="true" />}
-            {t.imBack}
-          </button>
-        </>
-      )}
-      {tooLate && (
-        <p className="status" role="alert">
-          {t.tooLate}
-        </p>
-      )}
-      {ticket.status === "waiting" && <NotifyButton token={token} lang={lang} />}
-      {canLeave && (
-        <div className="leave">
-          {confirmLeave ? (
-            <>
-              <p className="status">{t.leaveConfirm}</p>
-              <div className="leave-confirm">
-                <button className="button button-danger" type="button" onClick={leave} disabled={working}>
-                  {t.leaveYes}
-                </button>
-                <button className="button button-secondary" type="button" onClick={() => setConfirmLeave(false)} disabled={working}>
-                  {t.leaveNo}
-                </button>
+            <KapilaFigure number={ticket.number} />
+          </div>
+          {ticket.status === "waiting" && (
+            <dl className="ticket-cells">
+              <div>
+                <dt>{t.aheadOfYou}</dt>
+                <dd key={ticket.peopleAhead} className="tick-in">
+                  {ticket.peopleAhead}
+                </dd>
               </div>
-            </>
-          ) : (
-            <button className="button-link" type="button" onClick={() => setConfirmLeave(true)}>
-              {t.leave}
-            </button>
+              {ticket.waitMinutes === null ? (
+                <div>
+                  <dt>{t.nowServing}</dt>
+                  <dd>{ticket.nowServing ?? "–"}</dd>
+                </div>
+              ) : (
+                <div>
+                  <dt>{t.yourWait}</dt>
+                  <dd className="cell-words">{waitText(t, ticket.waitMinutes)}</dd>
+                  {ticket.waitMinutes > 1 && <ReadyAround minutes={ticket.waitMinutes} t={t} />}
+                </div>
+              )}
+            </dl>
           )}
-        </div>
-      )}
-      {finished.has(ticket.status) ? (
-        <Link className="button" href={`/q/${encodeURIComponent(ticket.businessSlug)}`}>
-          {t.newNumber}
-        </Link>
-      ) : (
-        <p className="hint">
-          <BookmarkIcon />
-          {t.bookmarkHint}
+        </section>
+        {ticket.status === "called" && ticket.rungAt && answered !== ticket.rungAt && (
+          <YourTurn number={ticket.number} t={t} onAnswer={() => setAnswered(ticket.rungAt)} />
+        )}
+        {ticket.status === "waiting" && (
+          <LineView
+            serving={ticket.nowServing}
+            ahead={ticket.nearbyAhead.slice(-3)}
+            hidden={ticket.peopleAhead - Math.min(3, ticket.nearbyAhead.length)}
+            you={ticket.number}
+            youLabel={t.you}
+          />
+        )}
+        {ticket.status === "waiting" && ticket.waitMinutes !== null && (
+          <p className="field-help estimate">{t.estimateNote}</p>
+        )}
+      </div>
+      <div className="stack ticket-side">
+        <p className="status" role="status" aria-atomic="true">
+          {statusMessage(ticket, t)}
         </p>
-      )}
-    </>
+        {ticket.status === "waiting" && (ticket.priority || ticket.priorityAhead > 0) && (
+          <p className="note">{ticket.priority ? t.priorityYou : t.priorityAhead}</p>
+        )}
+        {ticket.status === "served" && (
+          <RateVisit token={token} t={t} initial={ticket.rating} waitedMinutes={ticket.waitedMinutes} />
+        )}
+        {ticket.status === "skipped" && ticket.graceEndsAt && (
+          <>
+            <Countdown until={ticket.graceEndsAt} label={t.timeLeft} />
+            <button
+              className="button button-attention"
+              type="button"
+              onClick={imBack}
+              disabled={working}
+              aria-busy={working}
+            >
+              {working && <span className="spinner" aria-hidden="true" />}
+              {t.imBack}
+            </button>
+          </>
+        )}
+        {tooLate && (
+          <p className="status" role="alert">
+            {t.tooLate}
+          </p>
+        )}
+        {ticket.status === "waiting" && <NotifyButton token={token} lang={lang} />}
+        {ticket.status === "waiting" && (
+          <section className="fact" aria-labelledby="fact-title">
+            <h2 id="fact-title">{t.meet(kapila.name, kapila.english)}</h2>
+            <p>{kapila.fact[lang]}</p>
+          </section>
+        )}
+        {canLeave && (
+          <div className="leave">
+            {confirmLeave ? (
+              <>
+                <p className="status">{t.leaveConfirm}</p>
+                <div className="leave-confirm">
+                  <button className="button button-danger" type="button" onClick={leave} disabled={working}>
+                    {t.leaveYes}
+                  </button>
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => setConfirmLeave(false)}
+                    disabled={working}
+                  >
+                    {t.leaveNo}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button className="button-link" type="button" onClick={() => setConfirmLeave(true)}>
+                {t.leave}
+              </button>
+            )}
+          </div>
+        )}
+        {finished.has(ticket.status) ? (
+          <Link className="button" href={`/q/${encodeURIComponent(ticket.businessSlug)}`}>
+            {t.newNumber}
+          </Link>
+        ) : (
+          <p className="hint">
+            <BookmarkIcon />
+            {t.bookmarkHint}
+          </p>
+        )}
+      </div>
+    </div>
   );
+}
+
+/** "Around 2:40 PM". Client only, since it depends on the clock. */
+function ReadyAround({ minutes, t }: { minutes: number; t: CustomerText }) {
+  const [time, setTime] = useState<string | null>(null);
+  useEffect(() => {
+    const show = setTimeout(() => {
+      const step = 5 * 60_000;
+      const at = new Date(Math.round((Date.now() + minutes * 60_000) / step) * step);
+      setTime(at.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }));
+    }, 0);
+    return () => clearTimeout(show);
+  }, [minutes]);
+  return <dd className="cell-sub">{time ? t.around(time) : "\u00a0"}</dd>;
 }
 
 function Countdown({ until, label }: { until: string; label: string }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Re-fetches JSON from `url` every `intervalMs` while the page is visible,
@@ -10,15 +10,21 @@ import { useEffect, useRef, useState } from "react";
 export function usePoll<T>(url: string, initial: T, intervalMs = 3000): [T, (next: T) => void] {
   const [data, setData] = useState(initial);
   const inFlight = useRef(false);
+  // Counts what an action set directly, so a slower poll that started before it can't undo it.
+  const version = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
     async function refresh() {
       if (inFlight.current || document.visibilityState !== "visible") return;
       inFlight.current = true;
+      const startedAt = version.current;
       try {
         const res = await fetch(url, { cache: "no-store" });
-        if (res.ok && !cancelled) setData((await res.json()) as T);
+        if (res.ok) {
+          const next = (await res.json()) as T;
+          if (!cancelled && version.current === startedAt) setData(next);
+        }
       } catch {
         // Offline for a moment: keep showing the last known state.
       } finally {
@@ -34,5 +40,9 @@ export function usePoll<T>(url: string, initial: T, intervalMs = 3000): [T, (nex
     };
   }, [url, intervalMs]);
 
-  return [data, setData];
+  const set = useCallback((next: T) => {
+    version.current += 1;
+    setData(next);
+  }, []);
+  return [data, set];
 }

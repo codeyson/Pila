@@ -24,8 +24,17 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 - **Ticket page**: The customer's live web page for their Ticket. It shows their Number, the Number now serving, and how many people are ahead.
 - **Call next**: The Staff action that serves the next waiting Ticket.
 - **Skip**: The Staff action for a called Customer who doesn't show up. The Ticket gets a **grace period** of 5 minutes. If the Customer returns within it, they are called next. Otherwise the Ticket **expires**.
+- **SMS off**: Alerts are push notifications only for now (`SMS_ON` in `src/lib/sms.ts`). While it is off, no page asks for a phone number or mentions SMS to Customers and Owners. The SMS rules stay in the Queue module.
+- **Call again**: The Staff action that rings for the called Customer once more: on the TV, on their Ticket page and as a push notification.
+- **Priority lane**: Seniors, PWD and pregnant Customers, whom Staff mark on the Staff screen. They are called before everyone else, except Customers back from a Skip. Customers can't mark themselves.
+- **Walk-in**: A Ticket that Staff give by hand to a Customer without a phone. It takes the next Number like any other, and Staff can give one even when the Queue is closed. A companion can scan its code to follow it.
+- **Ka-pila**: The Philippine animal every Ticket gets, chosen by its Number (12 of them, in a fixed order). The same one shows on the Ticket, the Staff screen and the TV, always under its Filipino name.
+- **Pace**: The median time at the counter over a Business's last 20 served Tickets (last 14 days). Unknown until 3 are served.
+- **Wait estimate**: The Pace times the people ahead, plus what's left of the current Customer's turn. Not shown while the Pace is unknown.
+- **Rating**: One tap from a served Customer: not great, okay or great. The Owner sees only totals.
+- **Insights**: What the Owner page shows about the last 7 Queue days: served, usual wait, busiest hour, left or missed, and Ratings.
 - **Alert threshold**: How many people ahead triggers the "almost your turn" alert. Each Business sets it, and the default is 3.
-- **Now-serving display**: An optional web page for a TV or laptop in the shop that shows the current Number.
+- **Now-serving display**: An optional web page for a TV or laptop in the shop that shows the current Number, who is next, and the Join QR. Each call fills the screen; once someone turns the sound on, it also rings and reads the Number aloud.
 
 ## Ticket lifecycle
 
