@@ -19,6 +19,13 @@ export function estimateWait(ahead: number, paceSeconds: number | null, servingS
   return Math.ceil((current + ahead * paceSeconds) / 60);
 }
 
+/** Minutes in words that stay short on a small phone: "45 min", "2 hr", "3 hr 10 min". */
+export function durationText(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} hr${rest ? ` ${rest} min` : ""}`;
+}
+
 /** Rounded the way people say it: 7, then 15, 20, 25, then 70, 80. */
 export function roundMinutes(minutes: number): number {
   if (minutes <= 10) return Math.max(1, Math.round(minutes));

@@ -2,7 +2,7 @@
  * Customer-facing words in English and Tagalog. Staff, owner and TV pages
  * stay in English for the pilot. SMS text is Taglish and lives with the Queue.
  */
-import { roundMinutes } from "@/queue/estimate";
+import { durationText, roundMinutes } from "@/queue/estimate";
 
 export type Lang = "en" | "tl";
 
@@ -54,8 +54,7 @@ const en = {
   language: "Language",
   youAre: (name: string) => `You're the ${name} today`,
   you: "You",
-  yourWait: "Your wait",
-  aboutMinutes: (n: number) => `About ${n} min`,
+  yourWait: "Estimated wait",
   anyMoment: "Any moment",
   around: (time: string) => `Around ${time}`,
   estimateNote: "A guess from how fast this shop's line usually moves.",
@@ -65,9 +64,9 @@ const en = {
   calledLead: "Please go to the counter.",
   calledOk: "On my way",
   waiting: "Waiting now",
-  joinWait: "Wait right now",
+  joinWait: "Estimated wait",
   nobodyWaiting: "No line right now",
-  waited: (n: number) => `You were in line for ${n} min and never had to stand in it.`,
+  waited: (n: number) => `You were in line for ${durationText(n)} and never had to stand in it.`,
   rateTitle: "How was it today?",
   rateNames: { 1: "Not great", 2: "Okay", 3: "Great" },
   rateThanks: "Thanks! The shop sees the total, not who said what.",
@@ -105,7 +104,7 @@ const tl: CustomerText = {
   statusLeft: "Umalis ka na sa pila.",
   timeLeft: "Natitirang oras para bumalik:",
   imBack: "Nandito na ako",
-  tooLate: "Pasensya, lumipas na ang 5 minuto. I-scan ulit ang QR code para kumuha ng bagong numero.",
+  tooLate: "Pasensya, lumipas na ang 5 minuto. Scan ulit ang QR code para kumuha ng bagong numero.",
   notifyMe: "Abisuhan ako kapag umusad ang pila",
   notifyTurningOn: "Binubuksan…",
   notifyOn: "Naka-on ang notifications. Aabisuhan ka namin tuwing may tatawaging numero.",
@@ -113,7 +112,7 @@ const tl: CustomerText = {
     "Naka-block ang notifications sa browser mo. Panatilihing bukas ang page na ito para masundan ang puwesto mo.",
   notifyFailed: "Hindi ma-on ang notifications sa phone na ito. Panatilihing bukas na lang ang page na ito.",
   bookmarkHint:
-    "Puwede mong isara ang page na ito. I-scan ulit ang QR code o buksan ang link na ito para bumalik sa ticket mo.",
+    "Puwede mong isara ang page na ito. Scan ulit ang QR code o buksan ang link na ito para bumalik sa ticket mo.",
   leave: "Umalis sa pila",
   leaveConfirm: "Sigurado ka? Mawawala ang numero mo.",
   leaveYes: "Oo, aalis ako",
@@ -121,8 +120,7 @@ const tl: CustomerText = {
   language: "Wika",
   youAre: (name: string) => `Ikaw ang ${name} ngayon`,
   you: "Ikaw",
-  yourWait: "Hintay mo",
-  aboutMinutes: (n: number) => `Mga ${n} min`,
+  yourWait: "Tantiyang hintay",
   anyMoment: "Anumang oras",
   around: (time: string) => `Bandang ${time}`,
   estimateNote: "Tantiya ito batay sa karaniwang bilis ng pila rito.",
@@ -132,18 +130,18 @@ const tl: CustomerText = {
   calledLead: "Pumunta na sa counter.",
   calledOk: "Papunta na ako",
   waiting: "Naghihintay ngayon",
-  joinWait: "Hintay ngayon",
+  joinWait: "Tantiyang hintay",
   nobodyWaiting: "Walang pila ngayon",
-  waited: (n: number) => `${n} min kang nasa pila, pero hindi mo kinailangang tumayo.`,
+  waited: (n: number) => `${durationText(n)} kang nasa pila, pero hindi mo kinailangang tumayo.`,
   rateTitle: "Kumusta ang pagbisita mo?",
   rateNames: { 1: "Hindi maganda", 2: "Okay lang", 3: "Ang galing" },
   rateThanks: "Salamat! Kabuuan lang ang nakikita ng shop, hindi kung sino ang sumagot.",
   meet: (name: string) => `Habang naghihintay, kilalanin ang ${name}`,
 };
 
-/** The wait in words: "About 15 min", or "Any moment" when nobody is ahead and the counter is nearly free. */
+/** The wait in words: "15 min", or "Any moment" when nobody is ahead and the counter is nearly free. */
 export function waitText(t: CustomerText, minutes: number): string {
-  return minutes <= 1 ? t.anyMoment : t.aboutMinutes(roundMinutes(minutes));
+  return minutes <= 1 ? t.anyMoment : durationText(roundMinutes(minutes));
 }
 
 export function customerText(lang: Lang): CustomerText {

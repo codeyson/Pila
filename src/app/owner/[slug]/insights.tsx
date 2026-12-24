@@ -1,3 +1,4 @@
+import { durationText } from "@/queue/estimate";
 import type { Insights } from "@/queue/queue";
 
 function hourName(hour: number) {
@@ -50,7 +51,7 @@ export function InsightsPanel({ insights }: { insights: Insights }) {
         </div>
         <div>
           <dt>Usual wait</dt>
-          <dd>{averageWaitMinutes === null ? "–" : `${averageWaitMinutes} min`}</dd>
+          <dd>{averageWaitMinutes === null ? "–" : durationText(averageWaitMinutes)}</dd>
         </div>
         <div>
           <dt>Left or missed</dt>

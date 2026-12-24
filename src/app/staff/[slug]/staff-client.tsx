@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { PlusIcon } from "@/components/icons";
 import { KapilaFigure } from "@/kapila/figure";
 import { kapilaFor } from "@/kapila/kapila";
-import { roundMinutes } from "@/queue/estimate";
+import { durationText, roundMinutes } from "@/queue/estimate";
 import type { LineEntry, StaffView } from "@/queue/queue";
 import { usePoll } from "@/lib/use-poll";
 import type { SignInState, StaffActionKind, StaffOutcome, WalkInOutcome } from "./actions";
@@ -45,6 +45,9 @@ export function PinForm({
   );
 }
 
+/** A long line folds after this many, so walk-ins and closing stay within reach. */
+const LINE_SHOWN = 8;
+
 export function StaffScreen({
   slug,
   initial,
@@ -62,6 +65,7 @@ export function StaffScreen({
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<StaffActionKind | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [walkIn, setWalkIn] = useState<WalkInOutcome["walkIn"]>(null);
 
   function run(kind: StaffActionKind) {
@@ -161,14 +165,14 @@ export function StaffScreen({
               In line <span className="of">{status.waitingCount}</span>
             </h2>
             {status.waitMinutes !== null && status.waitingCount > 0 && (
-              <p className="label">New customers wait about {roundMinutes(status.waitMinutes)} min</p>
+              <p className="label">New customers wait about {durationText(roundMinutes(status.waitMinutes))}</p>
             )}
           </div>
           {status.line.length === 0 ? (
             <p className="note">Nobody is waiting. New numbers show up here on their own.</p>
           ) : (
             <ol className="line-list">
-              {status.line.map((entry) => (
+              {(showAll ? status.line : status.line.slice(0, LINE_SHOWN)).map((entry) => (
                 <li key={entry.number}>
                   <KapilaFigure number={entry.number} />
                   <span className="line-list-number">{entry.number}</span>
@@ -189,6 +193,11 @@ export function StaffScreen({
                 </li>
               ))}
             </ol>
+          )}
+          {status.line.length > LINE_SHOWN && (
+            <button className="button-link line-all" type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+              {showAll ? "Show fewer" : `Show all ${status.line.length}`}
+            </button>
           )}
           <p className="field-help">Priority is for seniors, PWD and pregnant customers. They are called first.</p>
         </section>
@@ -262,5 +271,5 @@ function WaitedFor({ since }: { since: string }) {
     };
   }, [since]);
   if (minutes === null) return null;
-  return <>{minutes === 0 ? "Just joined" : `Waited ${minutes} min`}</>;
+  return <>{minutes === 0 ? "Just joined" : `Waited ${durationText(minutes)}`}</>;
 }

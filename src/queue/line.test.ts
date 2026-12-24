@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "@/db/pglite";
 import { createFakeNotifier } from "@/notify/notifier";
-import { estimateWait, roundMinutes } from "./estimate";
+import { durationText, estimateWait, roundMinutes } from "./estimate";
 import { createQueue, type Queue } from "./queue";
 
 const SHOP = "kuya-barbers";
@@ -135,6 +135,7 @@ describe("the wait estimate", () => {
   it("rounds the way people say it", () => {
     expect(estimateWait(3, null, null)).toBeNull();
     expect([0, 7, 13, 44, 74].map(roundMinutes)).toEqual([1, 7, 15, 45, 70]);
+    expect([45, 60, 190].map(durationText)).toEqual(["45 min", "1 hr", "3 hr 10 min"]);
   });
 });
 

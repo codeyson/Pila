@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { io } from "next/cache";
 import { Brand, CheckIcon } from "@/components/icons";
+import { ShopName } from "@/components/shop-name";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { renameSlug, signOutOwner, updateAlertThreshold, updateStaffPin } from "../actions";
@@ -49,7 +50,7 @@ async function Owner({
           <button className="button-link" type="submit">Sign out</button>
         </form>
       </div>
-      <h1 className="business">{business.name}</h1>
+      <ShopName name={business.name} />
       <div className="dash">
       <div className="dash-main">
       <SubscriptionNotice access={stats.access} />
@@ -101,14 +102,14 @@ async function Owner({
         )}
       </div>
 
-      <InsightsPanel insights={insights} />
-
       <nav className="link-list" aria-label="Shop pages">
         <Link href={`/owner/${slug}/qr`} className="link-row">Print your QR code poster</Link>
         <Link href={`/staff/${slug}`} className="link-row">Open the Staff screen</Link>
         <Link href={`/display/${slug}`} className="link-row">Open the TV display</Link>
         <Link href={`/q/${slug}`} className="link-row">Open the customer page</Link>
       </nav>
+
+      <InsightsPanel insights={insights} />
       </div>
 
       <div className="dash-side">

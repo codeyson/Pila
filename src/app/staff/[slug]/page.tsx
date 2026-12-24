@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { BackLink } from "@/components/back-link";
+import { Door } from "@/components/door";
 import { Brand } from "@/components/icons";
+import { ShopName } from "@/components/shop-name";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { businessForPage } from "@/lib/current-slug";
@@ -33,9 +35,16 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
       <>
         <Brand />
         {isOwner ? <BackLink href={`/owner/${slug}`} label="Dashboard" /> : <BackLink href="/" label="Home" />}
-        <h1 className="business">{status.businessName}</h1>
-        <p className="lead">Staff only. Enter the Staff PIN to run the line.</p>
-        <PinForm action={signInStaff.bind(null, slug)} />
+        <Door
+          words={
+            <>
+              <ShopName name={status.businessName} />
+              <p className="lead">Staff only. Enter the Staff PIN to run the line.</p>
+            </>
+          }
+        >
+          <PinForm action={signInStaff.bind(null, slug)} />
+        </Door>
       </>
     );
   }
@@ -49,7 +58,7 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
         </form>
       </div>
       {isOwner && <BackLink href={`/owner/${slug}`} label="Dashboard" />}
-      <h1 className="business">{status.businessName}</h1>
+      <ShopName name={status.businessName} />
       <StaffScreen
         slug={slug}
         initial={status}

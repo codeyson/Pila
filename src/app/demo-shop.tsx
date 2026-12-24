@@ -114,8 +114,8 @@ export function DemoShop() {
                 <strong>{Math.max(0, ahead)}</strong>
               </div>
               <div>
-                <span className="label">Your wait</span>
-                <strong className="cell-words">{called ? "Go now" : `About ${(ahead + 1) * MINUTES_EACH} min`}</strong>
+                <span className="label">Estimated wait</span>
+                <strong className="cell-words">{called ? "Go now" : `${(ahead + 1) * MINUTES_EACH} min`}</strong>
               </div>
             </div>
           </div>

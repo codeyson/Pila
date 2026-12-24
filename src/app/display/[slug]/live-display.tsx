@@ -5,6 +5,7 @@ import type { QueueStatus } from "@/queue/queue";
 import { announce, chime, unlockSound } from "@/lib/chime";
 import { usePoll } from "@/lib/use-poll";
 import { BackLink } from "@/components/back-link";
+import { ShopName } from "@/components/shop-name";
 import { ExpandIcon, SoundIcon } from "@/components/icons";
 import { KapilaFigure } from "@/kapila/figure";
 import { kapilaFor } from "@/kapila/kapila";
@@ -29,7 +30,9 @@ export function LiveDisplay({
   const [sound, setSound] = useState(false);
   const calling = useCall(status, sound);
   useStayAwake();
-  const { nowServing, upNext, waitingCount } = status;
+  const { nowServing, waitingCount } = status;
+  // Three-digit Numbers are wider, so one fewer fits along the bottom.
+  const upNext = status.upNext.slice(0, status.upNext.some((n) => n > 99) ? 4 : 5);
 
   async function toggleSound() {
     if (sound) return setSound(false);
@@ -42,12 +45,25 @@ export function LiveDisplay({
   return (
     <div className="tv">
       <header className="tv-header">
-        <h1 className="tv-business">{status.businessName}</h1>
+        <ShopName name={status.businessName} className="tv-business" />
+        <div className="tv-tools">
+          {backHref && <BackLink href={backHref} label="Dashboard" />}
+          <button type="button" onClick={toggleSound} aria-pressed={sound}>
+            <SoundIcon on={sound} />
+            {sound ? "Sound on" : "Turn on sound"}
+          </button>
+          <button type="button" onClick={toggleFullscreen}>
+            <ExpandIcon />
+            Full screen
+          </button>
+        </div>
         <Clock />
       </header>
       <section className="tv-now" aria-live="polite" aria-atomic="true">
         {nowServing === null ? (
-          <p className="tv-idle">{waitingCount > 0 ? "We’ll call the next number soon" : "Scan to get the first number"}</p>
+          <p className="tv-idle">
+            {waitingCount > 0 ? "We’ll call the next number soon" : "Scan to get the first number"}
+          </p>
         ) : (
           <>
             <div>
@@ -88,7 +104,7 @@ export function LiveDisplay({
             </li>
           ))}
         </ol>
-        {waitingCount > upNext.length && <p className="tv-more">+{waitingCount - upNext.length} more</p>}
+        {waitingCount > upNext.length && <p className="tv-more">+{waitingCount - upNext.length}</p>}
       </footer>
       {calling !== null && (
         <div className="tv-call" role="presentation" key={status.rungAt}>
@@ -102,17 +118,6 @@ export function LiveDisplay({
           </div>
         </div>
       )}
-      <div className="tv-tools">
-        {backHref && <BackLink href={backHref} label="Dashboard" />}
-        <button type="button" onClick={toggleSound} aria-pressed={sound}>
-          <SoundIcon on={sound} />
-          {sound ? "Sound on" : "Turn on sound"}
-        </button>
-        <button type="button" onClick={toggleFullscreen}>
-          <ExpandIcon />
-          Full screen
-        </button>
-      </div>
     </div>
   );
 }

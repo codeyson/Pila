@@ -255,3 +255,11 @@ Built with the Hallmark skill (`.claude/skills/hallmark`). Fred chose the theme 
 - **Being called fills the screen** in orange, on the phone and the TV. That is the only full-screen colour in the app.
 - **Motion:** figures walk in from the right (where the back of the line is), hop when called, and blink. All of it stops under `prefers-reduced-motion`.
 - **Charts:** one series, one green; the day or hour that matters at full strength, the rest in `--color-bar`.
+
+### Layout on every screen (quality check, 2026-12-24)
+
+- **Phones:** checked from 320px wide. Waits are written "3 hr 10 min" (`durationText`), never "190 min". Shop names over 28 letters use `ShopName`, which sets them smaller.
+- **Computers (60rem and up):** customer pages put the Ticket beside its news (`.pair`); pages with one form put the words beside the form (`Door`).
+- **TV:** every size is a multiple of `--u`, the smaller of 1% of the width and a share of the height, so the Next row never falls off the bottom. Don't use `vw` there.
+- **A phone on its side:** "your turn" sets the animal beside the Number.
+- **Long lines on the Staff screen:** 8 rows, then "Show all". On a computer Call next stays in view.
