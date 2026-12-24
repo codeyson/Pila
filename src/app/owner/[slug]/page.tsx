@@ -9,6 +9,7 @@ import { renameSlug, signOutOwner, updateAlertThreshold, updateStaffPin } from "
 import { SlugForm, StaffPinForm, ThresholdForm } from "../forms";
 import { baseUrl } from "@/lib/base-url";
 import { InsightsPanel } from "./insights";
+import { SMS_ON } from "@/lib/sms";
 import { SubscriptionNotice } from "../subscription-notice";
 
 export default function OwnerPage({ params, searchParams }: PageProps<"/owner/[slug]">) {
@@ -77,7 +78,7 @@ async function Owner({
         </div>
       )}
 
-      <div className="stats stats-3">
+      <div className={SMS_ON ? "stats stats-3" : "stats"}>
         <div className="stat">
           <span className="label">Waiting now</span>
           <strong>{status.waitingCount}</strong>
@@ -86,16 +87,18 @@ async function Owner({
           <span className="label">Served today</span>
           <strong>{stats.servedToday}</strong>
         </div>
-        <div className="stat">
-          <span className="label">SMS used</span>
-          <strong>
-            {stats.smsThisMonth}
-            <span className="of"> / {stats.smsMonthlyCap}</span>
-          </strong>
-          <div className="meter" role="img" aria-label={`${smsPercent}% of this month's SMS used`}>
-            <span style={{ width: `${smsPercent}%` }} />
+        {SMS_ON && (
+          <div className="stat">
+            <span className="label">SMS used</span>
+            <strong>
+              {stats.smsThisMonth}
+              <span className="of"> / {stats.smsMonthlyCap}</span>
+            </strong>
+            <div className="meter" role="img" aria-label={`${smsPercent}% of this month's SMS used`}>
+              <span style={{ width: `${smsPercent}%` }} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <InsightsPanel insights={insights} />
@@ -109,16 +112,18 @@ async function Owner({
       </div>
 
       <div className="dash-side">
-      <section className="panel">
-        <h2 className="panel-title">SMS alert</h2>
-        {!stats.approved && (
-          <p className="note">
-            SMS turns on once Pila approves your business. Until then, customers get phone notifications only. We&apos;ll
-            message you on your mobile number soon.
-          </p>
-        )}
-        <ThresholdForm action={updateAlertThreshold.bind(null, slug)} current={stats.alertThreshold} />
-      </section>
+      {SMS_ON && (
+        <section className="panel">
+          <h2 className="panel-title">SMS alert</h2>
+          {!stats.approved && (
+            <p className="note">
+              SMS turns on once Pila approves your business. Until then, customers get phone notifications only. We&apos;ll
+              message you on your mobile number soon.
+            </p>
+          )}
+          <ThresholdForm action={updateAlertThreshold.bind(null, slug)} current={stats.alertThreshold} />
+        </section>
+      )}
 
       <section className="panel" id="staff-pin">
         <h2 className="panel-title">Staff PIN</h2>
