@@ -13,7 +13,7 @@ export function JoinForm({
   action,
 }: {
   lang: Lang;
-  /** Only when a text can really be sent (CONTEXT.md: SMS off). */
+  /** Only when a text can really be sent (CONTEXT.md: SMS off). Otherwise the field shows disabled. */
   askPhone: boolean;
   action: (prev: JoinState, formData: FormData) => Promise<JoinState>;
 }) {
@@ -49,6 +49,25 @@ export function JoinForm({
               {t.invalidPhone}
             </p>
           )}
+        </>
+      )}
+      {!askPhone && (
+        <>
+          <label htmlFor="phone" className="field-label">
+            {t.phoneLabel} <span className="optional">{t.optional}</span>
+          </label>
+          {/* Shown so Customers know texts exist, but disabled with no name: nothing is sent or kept. */}
+          <input
+            id="phone"
+            type="tel"
+            className="input input-text"
+            placeholder="0917 123 4567"
+            disabled
+            aria-describedby="phone-help"
+          />
+          <p id="phone-help" className="field-help">
+            {t.smsSoon}
+          </p>
         </>
       )}
       {state.error === "offline" && (

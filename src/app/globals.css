@@ -286,6 +286,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transition: border-color var(--dur-short) var(--ease-out);
 }
 .input:hover { border-color: var(--color-ink-2); }
+.input:disabled { background: var(--color-paper-3); border-style: dashed; color: var(--color-muted); cursor: not-allowed; }
+.input:disabled:hover { border-color: var(--color-muted); }
 .input:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: 0 0 0 3px var(--color-attention-soft); }
 .input::placeholder { color: var(--color-muted); opacity: 0.75; }
 .input[aria-invalid="true"] { border-color: var(--color-danger); box-shadow: 0 0 0 3px var(--color-danger-soft); }
