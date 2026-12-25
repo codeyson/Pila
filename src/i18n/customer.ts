@@ -21,6 +21,8 @@ const en = {
   optional: "(optional)",
   phoneHelp:
     "We'll send one text when it's almost your turn. Your number is only used for this and is deleted at midnight.",
+  smsSoon:
+    "Text alerts aren't available here yet, so we can't take your number. Tap \"Alert me as the line moves\" on your ticket page and we'll alert you there.",
   invalidPhone: "Enter a Philippine mobile number like 0917 123 4567, or leave it blank.",
   getNumber: "Get my number",
   gettingNumber: "Getting your number…",
@@ -93,6 +95,8 @@ const tl: CustomerText = {
   optional: "(hindi required)",
   phoneHelp:
     "Magte-text kami nang isang beses kapag malapit na ang turn mo. Para lang dito gagamitin ang number mo, at buburahin ito pagsapit ng hatinggabi.",
+  smsSoon:
+    "Wala pang text alert dito, kaya hindi pa namin makukuha ang number mo. I-tap ang \"Abisuhan ako kapag umusad ang pila\" sa ticket page mo at doon ka namin aabisuhan.",
   invalidPhone: "Maglagay ng Philippine mobile number tulad ng 0917 123 4567, o iwanang blangko.",
   getNumber: "Kumuha ng numero",
   gettingNumber: "Kinukuha ang numero mo…",
