@@ -5,6 +5,7 @@ import { createQueue, type Queue } from "./queue";
 
 let notifier: ReturnType<typeof createFakeNotifier>;
 let queue: Queue;
+let db: Awaited<ReturnType<typeof createTestDb>>;
 const slug = "kuya-barbers";
 
 const sub = (id: string): PushTarget => ({
@@ -13,7 +14,7 @@ const sub = (id: string): PushTarget => ({
 });
 
 beforeEach(async () => {
-  const db = await createTestDb();
+  db = await createTestDb();
   notifier = createFakeNotifier();
   queue = createQueue({ db, clock: { now: () => new Date("2027-01-10T01:00:00Z") }, notifier });
   await queue.createBusiness({ slug, name: "Kuya's Barbershop" });
@@ -68,6 +69,42 @@ describe("push notifications", () => {
     notifier.goneEndpoints.clear();
     await queue.callNext(slug);
     expect(notifier.pushed).toHaveLength(1);
+  });
+
+  it("sends a first alert when a Customer turns alerts on", async () => {
+    const first = await join();
+    expect(await queue.savePushSubscription(first.token, sub("a"), { confirm: true })).toBe(true);
+    expect(notifier.pushed).toEqual([
+      {
+        to: sub("a").endpoint,
+        message: { title: "Alerts are on", body: "You're #1. We'll alert you each time the line moves.", url: `/t/${first.token}` },
+      },
+    ]);
+  });
+
+  it("says alerts are not on when the first alert can't be sent", async () => {
+    const first = await join();
+    notifier.failingEndpoints.add(sub("a").endpoint);
+    expect(await queue.savePushSubscription(first.token, sub("a"), { confirm: true })).toBe(false);
+    await queue.callNext(slug);
+    expect(notifier.pushed).toHaveLength(1);
+  });
+
+  it("keeps a subscription after one failed alert", async () => {
+    await join();
+    const second = await join();
+    await queue.savePushSubscription(second.token, sub("b"));
+    notifier.failingEndpoints.add(sub("b").endpoint);
+    await queue.callNext(slug);
+    await queue.callNext(slug);
+    expect(notifier.pushed).toHaveLength(2);
+  });
+
+  it("still alerts a subscription that was stored as a JSON string", async () => {
+    const first = await join();
+    await db.query(`update ticket set push_subscription = to_jsonb($2::text) where token = $1`, [first.token, JSON.stringify(sub("a"))]);
+    await queue.callNext(slug);
+    expect(notifier.pushed[0].to).toBe(sub("a").endpoint);
   });
 
   it("refuses to subscribe an unknown Ticket", async () => {

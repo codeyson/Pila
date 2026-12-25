@@ -10,8 +10,8 @@ import { createSemaphoreSms } from "./semaphore";
  * without a Semaphore key, SMS is only logged.
  */
 export function createAppNotifier(): Notifier {
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
   const subject = process.env.VAPID_SUBJECT ?? "mailto:pila@example.com";
   const pushReady = Boolean(publicKey && privateKey);
   if (pushReady) webpush.setVapidDetails(subject, publicKey!, privateKey!);
@@ -24,7 +24,10 @@ export function createAppNotifier(): Notifier {
   return {
     sms,
     async push(target: PushTarget, message: PushMessage) {
-      if (!pushReady) return "sent";
+      if (!pushReady) {
+        console.error("Push not sent: set NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY");
+        return "failed";
+      }
       try {
         await webpush.sendNotification(target, JSON.stringify(message), { TTL: 300, urgency: "high" });
         return "sent";
@@ -32,7 +35,7 @@ export function createAppNotifier(): Notifier {
         const status = (error as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) return "gone";
         console.error("Push failed", status ?? error);
-        return "sent";
+        return "failed";
       }
     },
   };
