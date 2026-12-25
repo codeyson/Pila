@@ -16,9 +16,9 @@ export function createAppNotifier(): Notifier {
   const pushReady = Boolean(publicKey && privateKey);
   if (pushReady) webpush.setVapidDetails(subject, publicKey!, privateKey!);
 
-  const smsKey = process.env.SEMAPHORE_API_KEY;
+  const smsKey = process.env.SEMAPHORE_API_KEY?.trim();
   const sms = smsKey
-    ? createSemaphoreSms({ apiKey: smsKey, senderName: process.env.SEMAPHORE_SENDER_NAME || undefined })
+    ? createSemaphoreSms({ apiKey: smsKey, senderName: process.env.SEMAPHORE_SENDER_NAME?.trim() || undefined })
     : logSms;
 
   return {
