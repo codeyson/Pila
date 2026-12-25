@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LineView } from "@/components/line-view";
+import { RollingNumber } from "@/components/rolling-number";
 import { SoundIcon } from "@/components/icons";
 import { KapilaFigure } from "@/kapila/figure";
 import { kapilaFor } from "@/kapila/kapila";
 import { announce, chime, unlockSound } from "@/lib/chime";
+import { useLineMotion } from "@/lib/use-line-motion";
 
 /**
  * A whole shop on the home page: the TV, the staff's button and one customer's
@@ -54,6 +56,9 @@ export function DemoShop() {
     }
   }
 
+  const tvLine = useRef<HTMLOListElement>(null);
+  useLineMotion(tvLine);
+
   const { serving, you } = shop;
   const ahead = you - serving - 1;
   const called = ahead < 0;
@@ -73,9 +78,9 @@ export function DemoShop() {
           </div>
           <KapilaFigure number={serving} />
         </div>
-        <ol>
+        <ol ref={tvLine}>
           {upNext.map((n) => (
-            <li key={n}>
+            <li key={n} data-move={n}>
               <KapilaFigure number={n} />
               {n}
             </li>
@@ -111,7 +116,9 @@ export function DemoShop() {
             <div className="ticket-cells">
               <div>
                 <span className="label">Ahead of you</span>
-                <strong>{Math.max(0, ahead)}</strong>
+                <strong>
+                  <RollingNumber value={Math.max(0, ahead)} />
+                </strong>
               </div>
               <div>
                 <span className="label">Estimated wait</span>

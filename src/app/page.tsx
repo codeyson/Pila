@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { Brand, QrIcon } from "@/components/icons";
 import { KapilaFigure, PilotFigure } from "@/kapila/figure";
 import { CAST } from "@/kapila/kapila";
+import { Scene } from "@/components/scene";
 import { TAGLINE } from "@/lib/brand";
 import { PRICE_PESOS, TRIAL_DAYS } from "@/lib/pricing";
 import { DemoShop } from "./demo-shop";
@@ -95,10 +97,10 @@ export default function Home() {
         </div>
         <ul className="cast">
           {CAST.map((animal, i) => (
-            <li key={animal.id}>
+            <Scene as="li" key={animal.id} style={{ "--i": i % 6 } as CSSProperties}>
               <KapilaFigure number={i + 1} />
               <span>{animal.name}</span>
-            </li>
+            </Scene>
           ))}
         </ul>
       </section>
@@ -145,7 +147,9 @@ export default function Home() {
       </section>
 
       <section className="wrap pilot-band" aria-labelledby="pilot-title">
-        <PilotFigure />
+        <Scene className="pilot-lands">
+          <PilotFigure />
+        </Scene>
         <div>
           <h2 id="pilot-title">{TAGLINE}</h2>
           <p>

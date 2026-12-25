@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Banderitas } from "@/components/banderitas";
 import type { CustomerText } from "@/i18n/customer";
 import { KapilaFigure } from "@/kapila/figure";
 
@@ -19,6 +20,7 @@ export function YourTurn({ number, t, onAnswer }: { number: number; t: CustomerT
         <span />
         <span />
       </div>
+      <Banderitas />
       <KapilaFigure number={number} />
       <p className="your-turn-number">{number}</p>
       <h2 id="your-turn-title">{t.calledTitle}</h2>

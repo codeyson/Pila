@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { BookmarkIcon } from "@/components/icons";
+import { BookmarkIcon, CheckIcon } from "@/components/icons";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { RollingNumber } from "@/components/rolling-number";
 import { LineView } from "@/components/line-view";
 import { customerText, waitText, type CustomerText, type Lang } from "@/i18n/customer";
 import { KapilaFigure } from "@/kapila/figure";
@@ -145,7 +146,13 @@ export function LiveTicket({
     <div className="pair">
       <div className="stack">
         <OfflineNote since={staleSince} text={t.offline} />
-        <section className="ticket" data-tone={tone[ticket.status]} aria-label={t.yourNumber}>
+        <section
+          className="ticket"
+          data-tone={tone[ticket.status]}
+          data-fresh={initial.status === "waiting"}
+          data-next={ticket.status === "waiting" && ticket.peopleAhead === 0}
+          aria-label={t.yourNumber}
+        >
           <header className="ticket-head">
             <span>{t.yourNumber}</span>
             <span className="figure">{ticketDay(ticket.day, lang)}</span>
@@ -158,13 +165,18 @@ export function LiveTicket({
               <p className="ticket-kapila-name">{t.youAre(kapila.name)}</p>
             </div>
             <KapilaFigure number={ticket.number} />
+            {ticket.status === "served" && (
+              <span className="ticket-stamp" aria-hidden="true">
+                <CheckIcon />
+              </span>
+            )}
           </div>
           {ticket.status === "waiting" && (
             <dl className="ticket-cells">
               <div>
                 <dt>{t.aheadOfYou}</dt>
-                <dd key={ticket.peopleAhead} className="tick-in">
-                  {ticket.peopleAhead}
+                <dd>
+                  <RollingNumber value={ticket.peopleAhead} />
                 </dd>
               </div>
               {ticket.waitMinutes === null ? (

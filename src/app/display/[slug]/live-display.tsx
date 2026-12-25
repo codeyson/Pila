@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { QueueStatus } from "@/queue/queue";
 import { announce, chime, unlockSound } from "@/lib/chime";
+import { useLineMotion } from "@/lib/use-line-motion";
 import { usePoll } from "@/lib/use-poll";
 import { useStayAwake } from "@/lib/use-stay-awake";
 import { OfflineNote } from "@/components/offline-note";
+import { Banderitas } from "@/components/banderitas";
 import { BackLink } from "@/components/back-link";
 import { ShopName } from "@/components/shop-name";
 import { ExpandIcon, SoundIcon } from "@/components/icons";
@@ -15,6 +17,8 @@ import { kapilaFor } from "@/kapila/kapila";
 
 /** How long a call fills the whole TV before it goes back to the board. */
 const CALL_MS = 8000;
+/** Its last moments, while it lifts off the board and the line below steps forward. */
+const LIFT_MS = 450;
 
 export function LiveDisplay({
   slug,
@@ -31,7 +35,9 @@ export function LiveDisplay({
 }) {
   const [status, , staleSince] = usePoll<QueueStatus>(`/api/display/${encodeURIComponent(slug)}`, initial, 2000);
   const [sound, setSound] = useState(false);
-  const calling = useCall(status, sound);
+  const { calling, lifting, lifts } = useCall(status, sound);
+  const line = useRef<HTMLOListElement>(null);
+  useLineMotion(line);
   useStayAwake();
   const { nowServing, waitingCount } = status;
   // Three-digit Numbers are wider, so one fewer fits along the bottom.
@@ -89,7 +95,7 @@ export function LiveDisplay({
                 {nowServing}
               </p>
             </div>
-            <figure className="tv-kapila" key={`kapila-${nowServing}`}>
+            <figure className="tv-kapila" key={`kapila-${nowServing}-${lifts}`}>
               <KapilaFigure number={nowServing} />
               <figcaption>{kapilaFor(nowServing).name}</figcaption>
             </figure>
@@ -111,9 +117,10 @@ export function LiveDisplay({
       </aside>
       <footer className="tv-next">
         <p className="tv-label">{upNext.length > 0 ? "Next" : "Nobody is waiting"}</p>
-        <ol>
+        {/* The line moved behind the call, so it steps forward as the call lifts, when people can see it. */}
+        <ol key={lifts} ref={line} data-stepping={lifts > 0}>
           {upNext.map((n) => (
-            <li key={n}>
+            <li key={n} data-move={n}>
               <KapilaFigure number={n} />
               <span>{n}</span>
               {status.upNextPriority.includes(n) && <small>Priority</small>}
@@ -123,7 +130,8 @@ export function LiveDisplay({
         {waitingCount > upNext.length && <p className="tv-more">+{waitingCount - upNext.length}</p>}
       </footer>
       {calling !== null && (
-        <div className="tv-call" role="presentation" key={status.rungAt}>
+        <div className="tv-call" role="presentation" key={status.rungAt} data-lifting={lifting}>
+          <Banderitas />
           <KapilaFigure number={calling} />
           <div>
             <p className="tv-call-number" data-digits={String(calling).length}>
@@ -143,10 +151,15 @@ function toggleFullscreen() {
   else document.documentElement.requestFullscreen?.().catch(() => {});
 }
 
-/** The Number being called right now, for a few seconds after each new ring; otherwise null. */
-function useCall(status: QueueStatus, sound: boolean): number | null {
+/**
+ * The Number being called right now, for a few seconds after each new ring; otherwise null.
+ * `lifts` counts the calls that have started to lift, so the board can replay its entrance.
+ */
+function useCall(status: QueueStatus, sound: boolean): { calling: number | null; lifting: boolean; lifts: number } {
   const { nowServing, rungAt } = status;
   const [call, setCall] = useState<{ number: number; rungAt: string } | null>(null);
+  const [lifts, setLifts] = useState(0);
+  const [liftingRing, setLiftingRing] = useState<string | null>(null);
   // Undo brings back an older ring; only a newer one is a call.
   const latest = useRef(rungAt ?? "");
   const soundOn = useRef(sound);
@@ -167,12 +180,20 @@ function useCall(status: QueueStatus, sound: boolean): number | null {
 
   useEffect(() => {
     if (!call) return;
+    const lift = setTimeout(() => {
+      setLiftingRing(call.rungAt);
+      setLifts((n) => n + 1);
+    }, CALL_MS - LIFT_MS);
     const hide = setTimeout(() => setCall(null), CALL_MS);
-    return () => clearTimeout(hide);
+    return () => {
+      clearTimeout(lift);
+      clearTimeout(hide);
+    };
   }, [call]);
 
   // If Staff already moved on (served, skipped or undone), drop the old call at once.
-  return call && call.number === nowServing ? call.number : null;
+  const current = call && call.number === nowServing ? call : null;
+  return { calling: current?.number ?? null, lifting: current !== null && current.rungAt === liftingRing, lifts };
 }
 
 /** The wall clock. Starts on the client, so the server never renders a stale time. */
