@@ -119,18 +119,26 @@ async function Owner({
       </div>
 
       <div className="dash-side">
-      {SMS_ON && (
-        <section className="panel">
-          <h2 className="panel-title">SMS alert</h2>
-          {!stats.approved && (
-            <p className="note">
-              SMS turns on once PilaPilot approves your business. Until then, customers get phone notifications only. We&apos;ll
-              message you on your mobile number soon.
-            </p>
-          )}
-          <ThresholdForm action={updateAlertThreshold.bind(null, slug)} current={stats.alertThreshold} />
-        </section>
-      )}
+      <section className="panel">
+        <h2 className="panel-title">SMS alert</h2>
+        {!SMS_ON ? (
+          <p className="note">
+            Texts aren&apos;t sending yet, so customers aren&apos;t asked for a mobile number. For now they get phone
+            notifications. Your setting below is kept for when texts start.
+          </p>
+        ) : !stats.approved ? (
+          <p className="note">
+            SMS turns on once PilaPilot approves your business. Until then, customers get phone notifications only. We&apos;ll
+            message you on your mobile number soon.
+          </p>
+        ) : stats.smsThisMonth >= stats.smsMonthlyCap ? (
+          <p className="note">
+            This month&apos;s SMS are used up, so customers aren&apos;t asked for a number until next month. They still get
+            phone notifications.
+          </p>
+        ) : null}
+        <ThresholdForm action={updateAlertThreshold.bind(null, slug)} current={stats.alertThreshold} />
+      </section>
 
       <section className="panel" id="staff-pin">
         <h2 className="panel-title">Staff PIN</h2>

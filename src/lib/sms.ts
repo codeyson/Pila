@@ -1,6 +1,9 @@
+import "server-only";
+
 /**
- * Whether Pila really sends SMS. Off while alerts are push notifications only,
- * so no page asks for a phone number or promises a text. Turning this on brings
- * back the join page's phone field, the Owner's SMS settings and SMS in the price.
+ * Whether PilaPilot really sends SMS: true once SEMAPHORE_API_KEY is set (Vercel
+ * → Settings → Environment Variables, then redeploy). Until then no page asks
+ * Customers for a phone number or puts SMS in the price, and the Owner's SMS
+ * panel says texts aren't sending yet.
  */
-export const SMS_ON: boolean = false;
+export const SMS_ON: boolean = Boolean(process.env.SEMAPHORE_API_KEY?.trim());

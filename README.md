@@ -30,3 +30,7 @@ Production deploys run `npm run db:migrate` before `next build` (the `vercel-bui
 
 - `npm test` runs the Queue tests against an in-memory Postgres (PGlite). No database setup needed.
 - `npm run typecheck` and `npm run lint`.
+
+## SMS alerts
+
+Pila sends the one SMS alert through [Semaphore](https://semaphore.co) (PHP 0.56 per 160-character text, all PH networks). Set `SEMAPHORE_API_KEY` (and optionally `SEMAPHORE_SENDER_NAME`, your approved Sender Name) on Vercel and redeploy. Without a key, SMS is only logged. Only Approved Businesses send SMS, up to each Business's monthly cap (default 300).

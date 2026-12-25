@@ -11,6 +11,7 @@ import { getLang } from "@/i18n/server";
 import { getQueue } from "@/queue/server";
 import { TAGLINE } from "@/lib/brand";
 import { businessForPage } from "@/lib/current-slug";
+import { SMS_ON } from "@/lib/sms";
 import { joinQueue } from "./actions";
 import { JoinForm, ResumeTicket } from "./join-client";
 
@@ -33,6 +34,7 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
   const t = customerText(lang);
   const business = await businessForPage(slug, (s) => `/q/${s}`);
   const status = await getQueue().getQueueStatus(business.slug);
+  const askPhone = SMS_ON && (await getQueue().canText(business.slug));
 
   const header = (
     <>
@@ -88,7 +90,7 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
         )}
         <div className="stack">
           <p className="lead">{t.joinLead}</p>
-          <JoinForm lang={lang} action={joinQueue.bind(null, business.slug)} />
+          <JoinForm lang={lang} askPhone={askPhone} action={joinQueue.bind(null, business.slug)} />
           <p className="hint">
             <BellIcon />
             {t.joinHint}
