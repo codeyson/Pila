@@ -50,6 +50,10 @@ const en = {
   imBack: "I'm back",
   tooLate: "Sorry, the 5 minutes are up. Scan the QR code to get a new number.",
   notifyUnsupported: "Check this page often. This browser can't send alerts.",
+  notifyOpenBrowser:
+    "To get alerts, open this page in Chrome or Safari: tap the menu (⋯ or ⋮), then \"Open in browser\". Or keep this page open.",
+  notifyHomeScreen:
+    "To get alerts on this phone, tap Share, then \"Add to Home Screen\", and open your ticket from there. Or keep this page open.",
   notifyMe: "Alert me as the line moves",
   notifyTurningOn: "Turning on…",
   notifyOn: "Notifications are on. We'll alert you each time a number is called.",
@@ -124,6 +128,10 @@ const tl: CustomerText = {
   imBack: "Nandito na ako",
   tooLate: "Pasensya, lumipas na ang 5 minuto. Scan ulit ang QR code para kumuha ng bagong numero.",
   notifyUnsupported: "Tingnan-tingnan ang page na ito. Hindi makapagpadala ng abiso ang browser na ito.",
+  notifyOpenBrowser:
+    "Para makatanggap ng abiso, buksan ang page na ito sa Chrome o Safari: i-tap ang menu (⋯ o ⋮), saka \"Open in browser\". O panatilihing bukas ang page na ito.",
+  notifyHomeScreen:
+    "Para makatanggap ng abiso sa phone na ito, i-tap ang Share, saka \"Add to Home Screen\", at doon buksan ang ticket mo. O panatilihing bukas ang page na ito.",
   notifyMe: "Abisuhan ako kapag umusad ang pila",
   notifyTurningOn: "Binubuksan…",
   notifyOn: "Naka-on ang notifications. Aabisuhan ka namin tuwing may tatawaging numero.",

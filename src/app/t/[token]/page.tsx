@@ -13,7 +13,9 @@ import { getQueue } from "@/queue/server";
 import { LiveTicket } from "./live-ticket";
 import { RememberTicket } from "./remember-client";
 
-export const metadata: Metadata = { title: "Your ticket" };
+// The manifest has no start_url on purpose: an iPhone then saves this Ticket's own address to the
+// Home Screen, and only a page opened from there may send alerts.
+export const metadata: Metadata = { title: "Your ticket", manifest: "/ticket.webmanifest" };
 
 export default function TicketPage({ params }: PageProps<"/t/[token]">) {
   return (
