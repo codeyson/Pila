@@ -43,6 +43,12 @@ export async function updateAlertThreshold(slug: string, _prev: FormState, formD
     : { error: "Choose a whole number from 0 to 20.", ok: null, value };
 }
 
+/** A Get started step: the poster was printed, saved or sent, or the QR went on a TV. */
+export async function posterReady(slug: string) {
+  await requireOwner(slug);
+  await getQueue().markPosterReady(slug);
+}
+
 export async function renameSlug(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   await requireOwner(slug);
   const value = String(formData.get("slug") ?? "");

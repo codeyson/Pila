@@ -8,6 +8,8 @@ import { Brand } from "@/components/icons";
 import { PageLoading } from "@/components/page-loading";
 import { ShopName } from "@/components/shop-name";
 import { currentOwnerBusiness } from "@/owner/server";
+import { baseUrl } from "@/lib/base-url";
+import { qrSvg } from "@/lib/qr";
 import { getQueue } from "@/queue/server";
 import { businessForPage } from "@/lib/current-slug";
 import { isStaffOf } from "@/staff/server";
@@ -69,6 +71,7 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
       <StaffScreen
         slug={slug}
         initial={status}
+        joinQr={await qrSvg(`${await baseUrl()}/q/${slug}`, "#000000")}
         act={staffAction.bind(null, slug)}
         bringBack={bringBack.bind(null, slug)}
         prioritize={setPriority.bind(null, slug)}

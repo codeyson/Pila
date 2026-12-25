@@ -8,6 +8,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { ShopName } from "@/components/shop-name";
 import { customerText } from "@/i18n/customer";
 import { getLang } from "@/i18n/server";
+import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { LiveTicket } from "./live-ticket";
 import { RememberTicket } from "./remember-client";
@@ -29,6 +30,7 @@ async function Ticket({ params }: { params: PageProps<"/t/[token]">["params"] })
   const t = customerText(lang);
   const ticket = await getQueue().getTicket(token);
   if (!ticket) notFound();
+  const isOwner = (await currentOwnerBusiness()) === ticket.businessSlug;
 
   return (
     <div lang={lang} className="stack">
@@ -38,7 +40,7 @@ async function Ticket({ params }: { params: PageProps<"/t/[token]">["params"] })
         <LangToggle lang={lang} label={t.language} />
       </div>
       <ShopName name={ticket.businessName} />
-      <LiveTicket token={token} initial={ticket} lang={lang} />
+      <LiveTicket token={token} initial={ticket} lang={lang} isOwner={isOwner} />
     </div>
   );
 }

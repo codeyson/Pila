@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { notFound, redirect } from "next/navigation";
-import { io } from "next/cache";
 import { baseUrl } from "@/lib/base-url";
 import { qrSvg } from "@/lib/qr";
 import { currentOwnerBusiness } from "@/owner/server";
@@ -11,7 +10,8 @@ import { BackLink } from "@/components/back-link";
 import { ShopName } from "@/components/shop-name";
 import { BRAND, TAGLINE } from "@/lib/brand";
 import { KapilaFigure, PilotMark } from "@/kapila/figure";
-import { PrintButton } from "../../forms";
+import { posterReady } from "../../actions";
+import { PosterActions } from "./poster-actions";
 
 export const metadata: Metadata = { title: "QR poster" };
 
@@ -25,17 +25,16 @@ export default function QrPosterPage({ params }: PageProps<"/owner/[slug]/qr">) 
 
 async function QrPoster({ params }: { params: PageProps<"/owner/[slug]/qr">["params"] }) {
   const { slug } = await params;
-  await io(); // Marking the poster opened uses the current time, so render per request.
   if ((await currentOwnerBusiness()) !== slug) redirect("/owner");
   const business = await getQueue().findBusiness(slug);
   if (!business) notFound();
-  await getQueue().markPosterOpened(slug); // A Get started step.
   const joinUrl = `${await baseUrl()}/q/${slug}`;
   const svg = await qrSvg(joinUrl, "#000000");
 
   return (
     <div className="poster">
       <BackLink href={`/owner/${encodeURIComponent(slug)}`} label="Dashboard" className="no-print" />
+      <PosterActions slug={slug} shop={business.name} onReady={posterReady.bind(null, slug)} />
       <div className="poster-sheet">
         <header>
           <ShopName name={business.name} className="poster-business" />
@@ -73,7 +72,6 @@ async function QrPoster({ params }: { params: PageProps<"/owner/[slug]/qr">["par
           </p>
         </footer>
       </div>
-      <PrintButton />
     </div>
   );
 }
