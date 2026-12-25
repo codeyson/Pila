@@ -189,6 +189,24 @@ describe("SMS and approval", () => {
     expect((await queue.getOwnerStats("juans"))?.approved).toBe(false);
   });
 
+  it("can't take phone numbers for texts until Approved", async () => {
+    await signUpUnapproved();
+    expect(await queue.canText("juans")).toBe(false);
+    await db.query(`update business set approved = true where slug = 'juans'`);
+    expect(await queue.canText("juans")).toBe(true);
+    expect(await queue.canText("nobody-here")).toBe(false);
+  });
+
+  it("stops taking phone numbers once this month's SMS are used up", async () => {
+    await db.query(`update business set sms_monthly_cap = 1 where slug = $1`, [slug]);
+    expect(await queue.canText(slug)).toBe(true);
+    await fillLine();
+    await join("0917 123 4567"); // #4: 3 ahead
+    await queue.callNext(slug); // 2 ahead -> the month's one SMS
+    expect(notifier.sent).toHaveLength(1);
+    expect(await queue.canText(slug)).toBe(false);
+  });
+
   it("treats Businesses made by hand as Approved", async () => {
     expect((await queue.getOwnerStats(slug))?.approved).toBe(true);
   });

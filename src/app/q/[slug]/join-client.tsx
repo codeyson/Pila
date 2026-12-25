@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { customerText, type Lang } from "@/i18n/customer";
 import { forgetTicket, readTodaysTicket } from "@/lib/remembered-ticket";
 import { orOffline } from "@/lib/connection";
-import { SMS_ON } from "@/lib/sms";
 import type { JoinState } from "./actions";
 
 export function JoinForm({
   lang,
+  askPhone,
   action,
 }: {
   lang: Lang;
+  /** Only when a text can really be sent (CONTEXT.md: SMS off). */
+  askPhone: boolean;
   action: (prev: JoinState, formData: FormData) => Promise<JoinState>;
 }) {
   const t = customerText(lang);
@@ -22,7 +24,7 @@ export function JoinForm({
   );
   return (
     <form action={formAction} className="form">
-      {SMS_ON && (
+      {askPhone && (
         <>
           <label htmlFor="phone" className="field-label">
             {t.phoneLabel} <span className="optional">{t.optional}</span>

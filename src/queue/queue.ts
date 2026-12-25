@@ -208,6 +208,8 @@ export interface Queue {
   /** Opens or closes today's Queue for new joins. Tomorrow starts open. A locked Queue can't open. */
   setOpen(businessSlug: string, open: boolean): Promise<{ kind: "ok" } | { kind: "locked" } | { kind: "business_not_found" }>;
   smsSentThisMonth(businessSlug: string): Promise<number>;
+  /** Whether a phone number given now could still get the SMS: the Business is Approved and under this month's cap. */
+  canText(businessSlug: string): Promise<boolean>;
   /** Owner setting: how many people ahead triggers the SMS (0 to 20). */
   setAlertThreshold(businessSlug: string, threshold: number): Promise<{ kind: "ok" | "invalid" | "business_not_found" }>;
   getOwnerStats(businessSlug: string): Promise<OwnerStats | null>;
@@ -796,6 +798,15 @@ export function createQueue({
         `update business set poster_opened_at = $2 where slug = $1 and poster_opened_at is null`,
         [businessSlug, clock.now()],
       );
+    },
+
+    async canText(businessSlug) {
+      const [business] = await db.query<{ approved: boolean; sms_monthly_cap: number }>(
+        `select approved, sms_monthly_cap from business where slug = $1`,
+        [businessSlug],
+      );
+      if (!business?.approved) return false;
+      return (await this.smsSentThisMonth(businessSlug)) < business.sms_monthly_cap;
     },
 
     async smsSentThisMonth(businessSlug) {
