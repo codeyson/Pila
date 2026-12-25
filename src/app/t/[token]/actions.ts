@@ -21,11 +21,11 @@ export async function leaveQueue(token: string): Promise<TicketView | null> {
   return queue.getTicket(token);
 }
 
-/** Saves this browser's push subscription for the Ticket. */
-export async function savePushSubscription(token: string, subscription: PushTarget): Promise<boolean> {
+/** Saves this browser's push subscription for the Ticket. `confirm` sends a first alert to prove it works. */
+export async function savePushSubscription(token: string, subscription: PushTarget, confirm: boolean): Promise<boolean> {
   if (!isKnownPushEndpoint(subscription?.endpoint)) return false;
   if (typeof subscription.keys?.p256dh !== "string" || typeof subscription.keys?.auth !== "string") return false;
-  return getQueue().savePushSubscription(token, subscription);
+  return getQueue().savePushSubscription(token, subscription, { confirm });
 }
 
 /** The served Customer says how it went. */
