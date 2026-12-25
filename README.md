@@ -26,6 +26,8 @@ The scripts read `.env.local` automatically (Node 22 or newer).
 
 Production deploys run `npm run db:migrate` before `next build` (the `vercel-build` script), so new migrations reach the live database on their own. Preview deploys skip it, so an unmerged branch never changes the live database. If a migration fails, the build fails and the previous version stays live.
 
+`vercel.json` runs the server in Singapore (`sin1`), next to the Supabase database. Keep the two in the same region: a page makes several database trips, one after another.
+
 ## Checks
 
 - `npm test` runs the Queue tests against an in-memory Postgres (PGlite). No database setup needed.
