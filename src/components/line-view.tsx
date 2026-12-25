@@ -1,5 +1,6 @@
 import { KapilaFigure } from "@/kapila/figure";
 import { CounterIcon } from "./icons";
+import { LineMotion } from "./line-motion";
 
 /**
  * The line as people would see it from the side: the counter, whoever is being
@@ -25,7 +26,7 @@ export function LineView({
   youLabel?: string;
 }) {
   return (
-    <div className="line-view" aria-hidden="true">
+    <LineMotion className="line-view">
       <div className="line-counter" data-busy={serving !== null}>
         <CounterIcon />
         {serving !== null && <LinePerson key={serving} number={serving} />}
@@ -38,13 +39,13 @@ export function LineView({
         {you !== undefined && <LinePerson key={you} number={you} you={youLabel} />}
         {more > 0 && <span className="line-more">+{more}</span>}
       </div>
-    </div>
+    </LineMotion>
   );
 }
 
 function LinePerson({ number, you }: { number: number; you?: string }) {
   return (
-    <span className="line-person" data-you={you ? true : undefined}>
+    <span className="line-person" data-you={you ? true : undefined} data-move={number}>
       <KapilaFigure number={number} />
       <span className="line-number">{you ?? number}</span>
     </span>

@@ -103,6 +103,7 @@
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --dur-micro: 120ms;
   --dur-short: 220ms;
 
@@ -465,6 +466,7 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 .asks summary::after { content: "+"; flex: none; font-size: 1.5rem; font-weight: 400; line-height: 1; color: var(--color-muted); }
 .asks details[open] summary::after { content: "\2212"; }
 .asks summary:hover { color: var(--color-primary-ink); }
+.asks details[open] p { animation: tv-in var(--dur-short) var(--ease-out); }
 .asks p { max-width: 60ch; padding-bottom: var(--space-md); color: var(--color-ink-2); }
 
 /* ---------- On a computer: the Ticket beside its news, the words beside the form ---------- */
@@ -485,11 +487,11 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 }
 
 /* ---------- Ka-pila: the animal on every Ticket ---------- */
-.kapila { display: block; width: 100%; height: auto; overflow: visible; }
+.kapila { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 100%; }
 .kp-eyes { transform-box: view-box; transform-origin: 50% 38%; animation: kapila-blink 5.2s infinite; }
 @keyframes kapila-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }
 @keyframes kapila-arrive { from { transform: translateX(28%); opacity: 0; } }
-@keyframes kapila-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9%); } }
+@keyframes kapila-hop { 0%, 92%, 100% { transform: none; } 14% { transform: scale(1.07, 0.91); } 44% { transform: translateY(-9%) scale(0.97, 1.03); } 74% { transform: scale(1.05, 0.94); } }
 
 .ticket-body-kapila { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-sm); padding-bottom: 0; text-align: left; }
 .ticket-body-kapila > div { padding-bottom: var(--space-lg); min-width: 0; }
@@ -504,7 +506,6 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 .ticket-cells:has(.cell-words) { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
 .ticket-cells .cell-words, .stat .cell-words { white-space: nowrap; }
 .stat .cell-words { font-size: clamp(1.0625rem, 5.4vw, var(--text-xl)); line-height: 1.45; }
-.tick-in { animation: tv-in 400ms var(--ease-out); }
 .ticket[data-tone="done"] .kapila { opacity: 0.55; }
 
 /* The line, seen from the side. */
@@ -534,7 +535,7 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
   overflow: hidden;
 }
 .your-turn[open] { display: flex; animation: tv-sweep 520ms var(--ease-out); }
-.your-turn > .kapila { width: min(52vw, 32dvh); animation: kapila-hop 900ms var(--ease-out) 400ms 4; }
+.your-turn > .kapila { width: min(52vw, 32dvh); animation: kapila-leap 620ms var(--ease-out), kapila-hop 900ms ease-in-out 620ms 4; }
 .your-turn-number { font-family: var(--font-display); font-size: min(46vw, 30dvh); font-weight: 600; line-height: 0.86; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; margin-top: var(--space-md); }
 .your-turn h2 { font-size: clamp(2.25rem, 10vw, 3.25rem); margin-top: var(--space-lg); }
 .your-turn-lead { font-size: var(--text-xl); }
@@ -543,6 +544,7 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 .your-turn-rings span { position: absolute; width: 60vmax; height: 60vmax; margin: -30vmax; border-radius: 50%; background: var(--color-attention-ring); opacity: 0; animation: ring-out 2.4s var(--ease-out) 3; }
 .your-turn-rings span:nth-child(2) { animation-delay: 0.6s; }
 .your-turn-rings span:nth-child(3) { animation-delay: 1.2s; }
+.your-turn-number { animation: stamp-in 420ms var(--ease-spring) 120ms backwards; }
 @keyframes ring-out { 0% { transform: scale(0.15); opacity: 0.55; } 100% { transform: scale(1.4); opacity: 0; } }
 
 /* A phone held sideways: the animal stands beside the Number instead of above it. */
@@ -760,7 +762,8 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
   line-height: 0.86;
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
-  animation: tv-in 700ms var(--ease-out);
+  transform-origin: 0 50%;
+  animation: stamp-in 520ms var(--ease-spring);
 }
 .tv-number[data-digits="3"] { font-size: calc(19 * var(--u)); }
 .tv-kapila { width: calc(21 * var(--u)); flex: none; text-align: center; animation: kapila-arrive 900ms var(--ease-out); }
@@ -807,7 +810,7 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
   color: var(--color-on-attention);
   animation: tv-sweep 520ms var(--ease-out);
 }
-.tv-call .kapila { width: calc(34 * var(--u)); flex: none; animation: kapila-hop 900ms var(--ease-out) 300ms 3; }
+.tv-call .kapila { width: calc(34 * var(--u)); flex: none; animation: kapila-leap 720ms var(--ease-out), kapila-hop 1000ms ease-in-out 720ms 5; }
 .tv-call-number { font-family: var(--font-display); font-size: calc(30 * var(--u)); font-weight: 600; line-height: 0.82; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .tv-call-number[data-digits="3"] { font-size: calc(22 * var(--u)); }
 .tv-call-name { font-family: var(--font-display); font-size: calc(5 * var(--u)); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; margin-top: calc(1.5 * var(--u)); }
@@ -948,13 +951,15 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
 }
 .demo-tv[data-called="true"] { background: var(--color-attention); }
 .demo-tv-now { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 2cqi 6cqi 0; }
-.demo-tv-now > div { animation: tv-in 500ms var(--ease-out); }
+.demo-tv-now > div { transform-origin: 0 50%; animation: stamp-in 420ms var(--ease-spring); }
 .demo-tv-now .kapila { width: 30cqi; animation: kapila-arrive 700ms var(--ease-out); }
 .demo-tv-label { display: block; font-size: 3.6cqi; font-weight: 500; }
 .demo-tv-now strong { display: block; font-family: var(--font-display); font-size: 29cqi; font-weight: 600; line-height: 0.88; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .demo-tv ol { list-style: none; display: flex; justify-content: space-between; padding: 1.6cqi 6cqi 0; background: var(--color-tv-floor); }
 .demo-tv li { display: flex; align-items: center; gap: 1.4cqi; font-family: var(--font-display); font-size: 5cqi; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; animation: kapila-arrive 600ms var(--ease-out); }
 .demo-tv li .kapila { width: 9.5cqi; }
+/* The newest one waits for the last place to clear. */
+.demo-tv li:last-child { animation-delay: 300ms; animation-fill-mode: backwards; }
 .demo-staff { grid-column: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-md); row-gap: var(--space-xs); align-items: center; }
 .demo-staff .demo-who { grid-column: 1 / -1; }
 .demo-who { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
@@ -972,7 +977,7 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
   box-shadow: var(--cast-stock-lift);
   transition: background-color var(--dur-short) var(--ease-out);
 }
-.demo-screen[data-called="true"] { background: var(--color-attention-soft); }
+.demo-screen[data-called="true"] { background: var(--color-attention-soft); animation: phone-buzz 620ms ease-in-out; }
 .demo-screen .number { font-size: 6.5rem; }
 .demo-screen .cell-words { font-size: var(--text-lg); white-space: nowrap; }
 .demo-screen .ticket-body-kapila .kapila { width: 6.5rem; }
@@ -1038,7 +1043,90 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; disp
   .cast { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg) var(--space-md); }
 }
 
+/* ---------- Motion: the line walks, a call is a small fiesta ----------
+   Rules (MASTER.md, "Motion"): transform and opacity only; a Number is never hidden,
+   delayed or moved off its place by motion; nothing here is the only sign of a change. */
+
+/* A count rolls over like a counter. Both values share one cell, so nothing shifts. */
+.roll { display: inline-grid; overflow: clip; }
+.roll > span { grid-area: 1 / 1; }
+.roll[data-rolled="true"] > span:first-child { animation: roll-in 360ms var(--ease-out); }
+.roll > .roll-was { animation: roll-out 260ms var(--ease-out) forwards; }
+@keyframes roll-in { from { transform: translateY(100%); } }
+@keyframes roll-out { to { transform: translateY(-100%); opacity: 0; } }
+
+/* A new Ticket is handed over: it drops the last few pixels, a little crooked, and settles. */
+.ticket[data-fresh="true"] { transform-origin: 20% 0; animation: ticket-handed 520ms var(--ease-spring); }
+.ticket[data-fresh="true"] .ticket-body-kapila .kapila { animation: kapila-leap 620ms var(--ease-out); }
+@keyframes ticket-handed { from { transform: translateY(-1.75rem) rotate(-2.2deg); } }
+/* You're next: your animal can't stand still. */
+.ticket[data-next="true"] .ticket-body-kapila .kapila { animation: kapila-ready 3.6s ease-in-out 600ms infinite; }
+@keyframes kapila-ready { 0%, 24%, 100% { transform: none; } 4% { transform: scale(1.05, 0.94); } 10% { transform: translateY(-7%); } 16% { transform: scale(1.04, 0.95); } }
+/* Served: the stub is stamped. */
+.ticket-body-kapila:has(.ticket-stamp) { position: relative; }
+.ticket-stamp { position: absolute; right: var(--space-md); bottom: var(--space-md); display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border: 4px solid var(--color-primary); border-radius: 50%; background: color-mix(in oklab, var(--color-paper-2) 82%, transparent); color: var(--color-primary); rotate: -14deg; animation: stamp-down 380ms cubic-bezier(0.5, 0, 0.2, 1) 250ms backwards; }
+.ticket-stamp svg { width: 2.5rem; height: 2.5rem; }
+@keyframes stamp-down { from { transform: scale(2); opacity: 0; } 70% { transform: scale(0.94); opacity: 1; } }
+.rate-faces button[aria-pressed="true"] svg { animation: pop 380ms var(--ease-spring); }
+@keyframes pop { from { transform: scale(0.6) rotate(-12deg); } }
+
+/* The animal jumps up to meet a call; the Number lands beside it. */
+@keyframes kapila-leap { from { transform: translateX(34%) rotate(7deg); opacity: 0; } 55% { transform: translate(6%, -8%) rotate(-3deg); opacity: 1; } }
+@keyframes stamp-in { from { transform: scale(0.72); } }
+
+/* Banderitas: a string of paper flags that drops in with a call, then sways. */
+.banderitas { position: absolute; inset: -0.5rem -2% auto; z-index: -1; height: clamp(2.5rem, 8dvh, 6rem); display: flex; animation: banderitas-in 700ms var(--ease-spring) 180ms backwards; }
+.banderitas span { flex: 1; margin-inline: 0.6%; background: var(--color-attention-hover); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0; animation: flag-sway 2.6s ease-in-out -0.8s infinite alternate; }
+.banderitas span:nth-child(3n + 1) { background: var(--color-attention-ring); animation-duration: 3.1s; animation-delay: -1.9s; }
+.banderitas span:nth-child(3n + 2) { background: color-mix(in oklab, var(--color-on-attention) 72%, var(--color-attention)); animation-duration: 2.2s; animation-delay: -0.3s; }
+/* Fewer, wider flags on a phone; none where the screen is too short to spare the room. */
+@media (max-width: 30rem) { .banderitas span:nth-child(n + 9) { display: none; } }
+@media (max-height: 22rem) { .banderitas { display: none; } }
+@keyframes banderitas-in { from { transform: translateY(-110%); } }
+@keyframes flag-sway { from { transform: rotate(-4deg) skewX(-8deg); } to { transform: rotate(4deg) skewX(8deg); } }
+
+/* The TV: the call lifts like a curtain, and the line steps forward under it. */
+.tv-call-number { animation: stamp-in 520ms var(--ease-spring) 120ms backwards; }
+.tv-call[data-lifting="true"] { animation: tv-lift 450ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+@keyframes tv-lift { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); } }
+.tv-next ol[data-stepping="true"] li { animation: line-step 640ms cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+.tv-next ol[data-stepping="true"] li:nth-child(2) { animation-delay: 70ms; }
+.tv-next ol[data-stepping="true"] li:nth-child(3) { animation-delay: 140ms; }
+.tv-next ol[data-stepping="true"] li:nth-child(4) { animation-delay: 210ms; }
+.tv-next ol[data-stepping="true"] li:nth-child(5) { animation-delay: 280ms; }
+@keyframes line-step { from { transform: translateX(calc(9 * var(--u))); } 25% { transform: translate(calc(6.75 * var(--u)), calc(-0.7 * var(--u))) rotate(-3deg); } 50% { transform: translateX(calc(4.5 * var(--u))); } 75% { transform: translate(calc(2.25 * var(--u)), calc(-0.7 * var(--u))) rotate(3deg); } }
+
+/* Staff tap all day: the animal steps in, the Number is simply there. */
+.staff-now .ticket-body-kapila .kapila, .walk-in > .kapila { animation: kapila-leap 360ms var(--ease-out); }
+
+/* The Owner's bars grow from the floor, and finished steps get their tick. */
+.bars [data-scene="waiting"] .bar { transform: scaleY(0); }
+.bars [data-scene="play"] .bar { transform-origin: 50% 100%; animation: bar-grow 520ms var(--ease-out) backwards; }
+.bars [data-scene="play"] li:nth-child(n + 3) .bar { animation-delay: 60ms; }
+.bars [data-scene="play"] li:nth-child(n + 5) .bar { animation-delay: 120ms; }
+.bars [data-scene="play"] li:nth-child(n + 7) .bar { animation-delay: 180ms; }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+.checklist [data-done="true"] .tick svg { animation: pop 420ms var(--ease-spring) 200ms backwards; }
+
+/* Home: the customer's phone buzzes, the cast pops up from behind its floor, the pilot flies in and tips the cap. */
+@keyframes phone-buzz { 0%, 50%, 100% { transform: none; } 8%, 24%, 40%, 62%, 78% { transform: translateX(-4px) rotate(-0.8deg); } 16%, 32%, 70%, 86% { transform: translateX(4px) rotate(0.8deg); } }
+.cast li > .kapila { clip-path: inset(-30% -30% 0); }
+.cast [data-scene="waiting"] > .kapila { opacity: 0; }
+.cast [data-scene="play"] > .kapila { animation: cast-rise 620ms var(--ease-out) calc(var(--i) * 60ms) backwards; }
+@keyframes cast-rise { from { transform: translateY(100%); clip-path: inset(-30% -30% 100%); } 60% { transform: translateY(-7%); clip-path: inset(-30% -30% -7%); } 80% { transform: scale(1.04, 0.96); clip-path: inset(-30% -30% 0); } }
+.kp-wing { transform-box: fill-box; transform-origin: 100% 0; }
+.kp-cap { transform-box: fill-box; transform-origin: 12% 100%; }
+.pilot-lands[data-scene="waiting"] { opacity: 0; }
+.pilot-lands[data-scene="play"] .pilot { animation: pilot-land 1100ms cubic-bezier(0.3, 0, 0.3, 1); }
+.pilot-lands[data-scene="play"] .kp-wing { animation: wing-flap 220ms ease-in-out 5 alternate; }
+.pilot-lands[data-scene="play"] .kp-cap { animation: cap-tip 900ms ease-in-out 1250ms; }
+.tv-now .pilot .kp-cap { animation: cap-tip-idle 9s ease-in-out 2s infinite; }
+@keyframes pilot-land { from { transform: translate(-70%, -95%) rotate(16deg); opacity: 0; } 25% { opacity: 1; } 55% { transform: translate(-14%, -38%) rotate(8deg); } 82% { transform: none; } 90% { transform: scale(1.07, 0.92); } }
+@keyframes wing-flap { from { transform: rotate(25deg) scale(1.5); } to { transform: rotate(105deg) scale(1.7); } }
+@keyframes cap-tip { 0%, 100% { transform: none; } 35%, 65% { transform: translateY(-14px) rotate(-16deg); } }
+@keyframes cap-tip-idle { 0%, 12%, 100% { transform: none; } 4%, 8% { transform: translateY(-14px) rotate(-16deg); } }
+
 /* ---------- Motion off when asked ---------- */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

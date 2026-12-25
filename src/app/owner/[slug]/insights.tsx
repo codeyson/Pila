@@ -1,3 +1,4 @@
+import { Scene } from "@/components/scene";
 import { durationText } from "@/queue/estimate";
 import type { Insights } from "@/queue/queue";
 
@@ -65,7 +66,7 @@ export function InsightsPanel({ insights }: { insights: Insights }) {
 
       <figure className="bars">
         <figcaption>Customers served each day</figcaption>
-        <ol>
+        <Scene as="ol">
           {days.map(({ day, served: count }, i) => (
             <li key={day} data-strong={i === days.length - 1}>
               <span className="bar-value">{count}</span>
@@ -76,14 +77,14 @@ export function InsightsPanel({ insights }: { insights: Insights }) {
               </span>
             </li>
           ))}
-        </ol>
+        </Scene>
       </figure>
 
       <figure className="bars bars-hours">
         <figcaption>
           People come most around <strong>{hourName(busiest)}</strong>
         </figcaption>
-        <ol>
+        <Scene as="ol">
           {open.map(({ hour, joined }) => (
             <li key={hour} data-strong={hour === busiest} title={`${hourName(hour)}: ${joined} joined this week`}>
               <span className="bar" style={{ height: `${(joined / topHour) * 100}%` }} />
@@ -93,7 +94,7 @@ export function InsightsPanel({ insights }: { insights: Insights }) {
               <span className="sr-only">{joined} joined</span>
             </li>
           ))}
-        </ol>
+        </Scene>
       </figure>
     </section>
   );

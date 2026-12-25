@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { PlusIcon } from "@/components/icons";
 import { KapilaFigure } from "@/kapila/figure";
 import { kapilaFor } from "@/kapila/kapila";
 import { durationText, roundMinutes } from "@/queue/estimate";
 import type { StaffView } from "@/queue/queue";
 import { NO_CONNECTION, onceOnline, orOffline, rethrowUnlessOffline } from "@/lib/connection";
+import { useLineMotion } from "@/lib/use-line-motion";
 import { usePoll } from "@/lib/use-poll";
 import { OfflineNote, offlineText } from "@/components/offline-note";
 import type { SignInState, StaffActionKind, StaffOutcome, WalkInOutcome } from "./actions";
@@ -99,6 +100,9 @@ export function StaffScreen({
     send(() => act(kind));
   }
 
+  const lineBox = useRef<HTMLElement>(null);
+  useLineMotion(lineBox, "slide");
+
   const someoneCalled = status.nowServing !== null;
   const next = status.line[0];
 
@@ -123,7 +127,7 @@ export function StaffScreen({
                 </p>
                 <p className="ticket-kapila-name">{kapilaFor(status.nowServing).name}</p>
               </div>
-              <KapilaFigure number={status.nowServing} />
+              <KapilaFigure key={status.nowServing} number={status.nowServing} />
             </div>
           )}
         </section>
@@ -165,7 +169,7 @@ export function StaffScreen({
       </div>
 
       <div className="staff-line">
-        <section aria-labelledby="line-title">
+        <section aria-labelledby="line-title" ref={lineBox}>
           <div className="staff-line-head">
             <h2 id="line-title">
               In line <span className="of">{status.waitingCount}</span>
@@ -189,7 +193,7 @@ export function StaffScreen({
           ) : (
             <ol className="line-list">
               {(showAll ? status.line : status.line.slice(0, LINE_SHOWN)).map((entry) => (
-                <li key={entry.number}>
+                <li key={entry.number} data-move={entry.number}>
                   <KapilaFigure number={entry.number} />
                   <span className="line-list-number">{entry.number}</span>
                   <span className="line-list-about">
@@ -220,7 +224,7 @@ export function StaffScreen({
               <h3 id="missed-title">Missed their call</h3>
               <ul className="line-list">
                 {status.missed.map(({ number, graceEndsAt }) => (
-                  <li key={number}>
+                  <li key={number} data-move={number}>
                     <KapilaFigure number={number} />
                     <span className="line-list-number">{number}</span>
                     <span className="line-list-about">
@@ -250,7 +254,7 @@ export function StaffScreen({
             </h2>
             {walkIn && (
               <div className="walk-in" role="status">
-                <KapilaFigure number={walkIn.number} />
+                <KapilaFigure key={walkIn.number} number={walkIn.number} />
                 <div>
                   <p className="walk-in-number">Number {walkIn.number}</p>
                   <p className="field-help">

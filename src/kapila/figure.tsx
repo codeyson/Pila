@@ -38,7 +38,7 @@ function Eagle() {
       <path d="M30 118c-4-32 10-52 30-52s34 20 30 52Z" fill="#6b4327" />
       <path d="M44 118c-2-26 4-42 16-42s18 16 16 42Z" fill="#f5ead6" />
       <Both>
-        <path d="M34 80c-14 10-16 26-12 38h14Z" fill="#4d2f1b" />
+        <path className="kp-wing" d="M34 80c-14 10-16 26-12 38h14Z" fill="#4d2f1b" />
         <path d="M28 40C16 34 12 20 16 8c5 5 8 6 11 7-1-5 0-8 3-12 6 8 14 12 20 16Z" fill="#8a5a33" />
         <path d="M44 118l4-9 4 9Z" fill="#e5a52b" />
       </Both>
@@ -300,7 +300,7 @@ export function KapilaFigure({ number, label, className = "" }: { number: number
  */
 export function PilotFigure({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 -18 120 136" className={`kapila ${className}`} aria-hidden="true">
+    <svg viewBox="0 -18 120 136" className={`kapila pilot ${className}`} aria-hidden="true">
       <Eagle />
       <PilotCap />
     </svg>
@@ -319,7 +319,7 @@ export function PilotMark() {
 
 function PilotCap() {
   return (
-    <>
+    <g className="kp-cap">
       <path d="M24 20C12 2 28-15 60-15S108 2 96 20C84 14 73 12 60 12S36 14 24 20Z" fill="#047857" />
       <path d="M24 20C36 14 47 12 60 12s24 2 36 8l-1 9C84 23 73 21 60 21s-24 2-35 8Z" fill="#241c18" />
       <path d="M29 27c10-4 20-6 31-6s21 2 31 6c3 6-1 9-6 8-8-4-16-5-25-5s-17 1-25 5c-5 1-9-2-6-8Z" fill="#3a2f29" />
@@ -328,6 +328,6 @@ function PilotCap() {
       </Both>
       <circle cx="60" cy="1" r="6.5" fill="#f2c14b" />
       <path d="M60-3l1.3 2.7 3 .4-2.2 2 .6 3L60 3.6l-2.7 1.5.6-3-2.2-2 3-.4Z" fill="#047857" />
-    </>
+    </g>
   );
 }

@@ -270,3 +270,14 @@ Built with the Hallmark skill (`.claude/skills/hallmark`). Fred chose the theme 
 - **The pilot** marks the product: wordmark, app icon, sign-in pages, the TV with nobody called, error and not-found pages. Never on a Ticket.
 - **No signal:** keep the last known line on screen, say how old it is (`OfflineNote`), and turn a failed tap into a message (`src/lib/connection.ts`). A page is never replaced by an error.
 - **The Ticket says what to do** ("You can step out", "Almost your turn"), since the numbers are already on it.
+
+### Motion (2026-12-25)
+
+Built with CSS and the browser's own animation API; no animation library and no three.js, because customers open these pages on cheap phones with mobile data. Timing follows LottieFiles' motion-design skill (playful for the animals, quick and plain for the controls).
+
+- **One idea: the line walks.** When the line moves, everyone in it hops forward to their new place (`useLineMotion`, on anything marked `data-move`). On the Staff list rows only slide, in 200ms.
+- **A call is a small fiesta.** The animal leaps in, the Number lands, banderitas drop and sway. Only on "your turn" and the TV call.
+- **Numbers never wait.** The new Number is readable from the first frame, and motion never delays a tap. Staff's own Number doesn't move at all.
+- **The TV** replays the line stepping forward as the call lifts, because the call hides the real move.
+- **Home** plays each scene once, when it scrolls into view (`Scene`). Without JavaScript everything is simply there.
+- **Transform, opacity and clip-path only**, so nothing pushes the layout around. Under `prefers-reduced-motion` all of it is off.
