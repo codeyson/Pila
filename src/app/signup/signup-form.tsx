@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
+import { PasswordInput } from "@/components/password-input";
+import { NO_CONNECTION, orOffline } from "@/lib/connection";
 import { slugify } from "@/queue/slug";
 import type { SignUpField } from "@/owner/owner";
 import type { SignUpState } from "./actions";
@@ -15,7 +17,17 @@ export function SignUpForm({
   action: (prev: SignUpState, formData: FormData) => Promise<SignUpState>;
   baseUrl: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, empty);
+  const [state, formAction, pending] = useActionState(
+    orOffline<SignUpState>(action, (_prev, formData) => {
+      const typed = (name: string) => String(formData.get(name) ?? "");
+      return {
+        error: NO_CONNECTION,
+        field: null,
+        values: { businessName: typed("businessName"), email: typed("email"), mobile: typed("mobile"), slug: typed("slug") },
+      };
+    }),
+    empty,
+  );
   // Keyed on what the server sent back, so the form shows the values (and any suggested Slug) after a submit.
   return <Fields key={JSON.stringify(state.values) + state.error} state={state} formAction={formAction} pending={pending} baseUrl={baseUrl} />;
 }
@@ -38,6 +50,24 @@ function Fields({
   const shownSlug = slugEdited ? slug : slugify(name);
   const host = baseUrl.replace(/^https?:\/\//, "");
 
+  // After an error, start again at the field that needs fixing.
+  useEffect(() => {
+    if (state.field) document.getElementById(state.field)?.focus();
+  }, [state.field]);
+  const errorAt = (field: SignUpField | null) =>
+    state.error !== null &&
+    state.field === field && (
+      <p id="signup-error" className="field-error" role="alert">
+        {state.error}
+        {state.emailTaken && (
+          <>
+            {" "}
+            <Link href="/owner">Sign in</Link>
+          </>
+        )}
+      </p>
+    );
+
   const invalid = (field: SignUpField) => state.field === field;
   const described = (field: SignUpField, help?: string) =>
     [help, invalid(field) ? "signup-error" : null].filter(Boolean).join(" ") || undefined;
@@ -56,6 +86,7 @@ function Fields({
         aria-describedby={described("businessName")}
         required
       />
+      {errorAt("businessName")}
 
       <label htmlFor="slug" className="field-label">Your link</label>
       <input
@@ -78,6 +109,7 @@ function Fields({
         Customers open <strong>{host}/q/{shownSlug || "your-shop"}</strong> from your QR poster. Lowercase letters,
         numbers and dashes.
       </p>
+      {errorAt("slug")}
 
       <label htmlFor="email" className="field-label">Email</label>
       <input
@@ -91,20 +123,20 @@ function Fields({
         aria-describedby={described("email")}
         required
       />
+      {errorAt("email")}
 
       <label htmlFor="password" className="field-label">Password</label>
-      <input
+      <PasswordInput
         id="password"
         name="password"
-        type="password"
         autoComplete="new-password"
         minLength={8}
-        className="input input-text"
         aria-invalid={invalid("password") || undefined}
         aria-describedby={described("password", "password-help")}
         required
       />
       <p id="password-help" className="field-help">At least 8 characters.</p>
+      {errorAt("password")}
 
       <label htmlFor="mobile" className="field-label">Mobile number</label>
       <input
@@ -120,19 +152,10 @@ function Fields({
         aria-describedby={described("mobile", "mobile-help")}
         required
       />
-      <p id="mobile-help" className="field-help">So Pila can reach you about payment and help.</p>
+      <p id="mobile-help" className="field-help">So we can reach you about payment and help.</p>
+      {errorAt("mobile")}
 
-      {state.error && (
-        <p id="signup-error" className="field-error" role="alert">
-          {state.error}
-          {state.field === "email" && (
-            <>
-              {" "}
-              <Link href="/owner">Sign in</Link>
-            </>
-          )}
-        </p>
-      )}
+      {errorAt(null)}
       <button className="button" type="submit" disabled={pending} aria-busy={pending}>
         {pending && <span className="spinner" aria-hidden="true" />}
         {pending ? "Creating your queue…" : "Start free trial"}

@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { randomBytes } from "node:crypto";
 import type { Db } from "@/db/db";
 import type { Notifier, PushMessage, PushTarget } from "@/notify/notifier";
@@ -114,6 +115,8 @@ export interface LineEntry {
 /** What the Staff screen shows: the Queue status and the whole line. */
 export interface StaffView extends QueueStatus {
   line: LineEntry[];
+  /** Skipped Customers still in their grace period, and when it ends (ISO time). */
+  missed: { number: number; graceEndsAt: string }[];
   servedToday: number;
 }
 
@@ -144,6 +147,8 @@ export interface OwnerStats {
   approved: boolean;
   /** Trial and payment status today. */
   access: Access;
+  /** Whether a Staff PIN exists, so workers can sign in. */
+  staffPinSet: boolean;
   /** The Get started checklist, or null once it's done (or for Businesses made by hand). */
   checklist: GetStartedChecklist | null;
 }
@@ -195,6 +200,8 @@ export interface Queue {
   skip(businessSlug: string): Promise<SkipResult>;
   /** A skipped Customer is back within the grace period: they're called next. */
   returnFromSkip(token: string): Promise<ReturnResult>;
+  /** Staff do the same for a Customer standing at the counter, e.g. a walk-in without a phone. */
+  bringBack(businessSlug: string, number: number): Promise<ReturnResult>;
   markServed(businessSlug: string): Promise<ServeResult>;
   /** Reverses the last Call next. */
   undoLastCall(businessSlug: string): Promise<UndoResult>;
@@ -298,8 +305,8 @@ interface DueSms {
 export function alertMessage(number: number, peopleAhead: number, businessName: string): string {
   const where = `Bumalik na sa ${businessName}.`;
   return peopleAhead === 0
-    ? `Pila: #${number}, ikaw na ang susunod! ${where}`
-    : `Pila: #${number}, ${peopleAhead} na lang bago ka! ${where}`;
+    ? `${BRAND}: #${number}, ikaw na ang susunod! ${where}`
+    : `${BRAND}: #${number}, ${peopleAhead} na lang bago ka! ${where}`;
 }
 
 /**
@@ -610,6 +617,17 @@ export function createQueue({
       });
     },
 
+    async bringBack(businessSlug, number) {
+      const [ticket] = await db.query<{ token: string }>(
+        `select t.token from ticket t
+           join queue_day q on q.id = t.queue_day_id
+           join business b on b.id = q.business_id
+          where b.slug = $1 and q.day = ($2::timestamptz at time zone b.timezone)::date and t.number = $3`,
+        [businessSlug, clock.now(), number],
+      );
+      return ticket ? this.returnFromSkip(ticket.token) : { kind: "not_found" };
+    },
+
     async returnFromSkip(token) {
       return db.transaction(async (tx) => {
         const now = clock.now();
@@ -761,6 +779,7 @@ export function createQueue({
         alertThreshold: business.alert_threshold,
         approved: business.approved,
         access: accessToday(business, clock.now()),
+        staffPinSet: business.staff_pin_set,
         checklist:
           business.signed_up && !(business.staff_pin_set && business.poster_opened && business.tried_joining)
             ? {
@@ -874,21 +893,28 @@ export function createQueue({
         walk_in: boolean;
         returned: boolean;
         created_at: Date;
+        skipped_at: Date | null;
       }>(
         `select t.number, t.status, t.priority_at is not null as priority, t.walk_in,
-                t.returned_at is not null as returned, t.created_at
+                t.returned_at is not null as returned, t.created_at, t.skipped_at
            from ticket t
            join queue_day q on q.id = t.queue_day_id
            join business b on b.id = q.business_id
           where b.slug = $1 and q.day = ($2::timestamptz at time zone b.timezone)::date
-            and t.status in ('waiting', 'served')
+            and t.status in ('waiting', 'served', 'skipped')
           order by ${LINE_ORDER}`,
         [businessSlug, clock.now()],
       );
       const waiting = rows.filter((t) => t.status === "waiting");
       return {
         ...status,
-        servedToday: rows.length - waiting.length,
+        servedToday: rows.filter((t) => t.status === "served").length,
+        missed: rows
+          .filter((t) => t.status === "skipped")
+          .map((t) => ({ number: t.number, endsAt: new Date(t.skipped_at!).getTime() + GRACE_PERIOD_MS }))
+          .filter((t) => t.endsAt > clock.now().getTime())
+          .sort((a, b) => a.endsAt - b.endsAt)
+          .map((t) => ({ number: t.number, graceEndsAt: new Date(t.endsAt).toISOString() })),
         line: waiting.map((t) => ({
           number: t.number,
           priority: t.priority,

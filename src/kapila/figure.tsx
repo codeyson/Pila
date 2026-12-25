@@ -32,6 +32,28 @@ function Eyes({ x = 47, y = 46, r = 4 }: { x?: number; y?: number; r?: number })
   );
 }
 
+function Eagle() {
+  return (
+    <>
+      <path d="M30 118c-4-32 10-52 30-52s34 20 30 52Z" fill="#6b4327" />
+      <path d="M44 118c-2-26 4-42 16-42s18 16 16 42Z" fill="#f5ead6" />
+      <Both>
+        <path d="M34 80c-14 10-16 26-12 38h14Z" fill="#4d2f1b" />
+        <path d="M28 40C16 34 12 20 16 8c5 5 8 6 11 7-1-5 0-8 3-12 6 8 14 12 20 16Z" fill="#8a5a33" />
+        <path d="M44 118l4-9 4 9Z" fill="#e5a52b" />
+      </Both>
+      <path d="M60 8c-20 0-34 16-34 36 0 18 14 30 34 30s34-12 34-30C94 24 80 8 60 8Z" fill="#c69560" />
+      <Both>
+        <ellipse cx="45" cy="44" rx="13" ry="14" fill="#f5ead6" />
+        <circle cx="46" cy="44" r="8" fill="#7fb4cf" />
+      </Both>
+      <Eyes x={46} y={44} r={4.5} />
+      <path d="M50 46q10-9 20 0c0 12-4 22-10 28-6-6-10-16-10-28Z" fill="#46566a" />
+      <path d="M60 46v24" stroke="#2f3c4c" strokeWidth="2" />
+    </>
+  );
+}
+
 const FIGURES: Record<KapilaId, ReactNode> = {
   tarsier: (
     <>
@@ -70,25 +92,7 @@ const FIGURES: Record<KapilaId, ReactNode> = {
       <Eyes x={47} y={48} />
     </>
   ),
-  agila: (
-    <>
-      <path d="M30 118c-4-32 10-52 30-52s34 20 30 52Z" fill="#6b4327" />
-      <path d="M44 118c-2-26 4-42 16-42s18 16 16 42Z" fill="#f5ead6" />
-      <Both>
-        <path d="M34 80c-14 10-16 26-12 38h14Z" fill="#4d2f1b" />
-        <path d="M28 40C16 34 12 20 16 8c5 5 8 6 11 7-1-5 0-8 3-12 6 8 14 12 20 16Z" fill="#8a5a33" />
-        <path d="M44 118l4-9 4 9Z" fill="#e5a52b" />
-      </Both>
-      <path d="M60 8c-20 0-34 16-34 36 0 18 14 30 34 30s34-12 34-30C94 24 80 8 60 8Z" fill="#c69560" />
-      <Both>
-        <ellipse cx="45" cy="44" rx="13" ry="14" fill="#f5ead6" />
-        <circle cx="46" cy="44" r="8" fill="#7fb4cf" />
-      </Both>
-      <Eyes x={46} y={44} r={4.5} />
-      <path d="M50 46q10-9 20 0c0 12-4 22-10 28-6-6-10-16-10-28Z" fill="#46566a" />
-      <path d="M60 46v24" stroke="#2f3c4c" strokeWidth="2" />
-    </>
-  ),
+  agila: <Eagle />,
   pawikan: (
     <>
       <Both>
@@ -287,5 +291,43 @@ export function KapilaFigure({ number, label, className = "" }: { number: number
     >
       {FIGURES[kapilaFor(number).id]}
     </svg>
+  );
+}
+
+/**
+ * The mascot: the Philippine eagle in a pilot's cap, showing everyone to their turn.
+ * The Agila people get as their Ka-pila never wears the cap, so the two aren't confused.
+ */
+export function PilotFigure({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 -18 120 136" className={`kapila ${className}`} aria-hidden="true">
+      <Eagle />
+      <PilotCap />
+    </svg>
+  );
+}
+
+/** The mascot's head alone, for the wordmark and the app icon. */
+export function PilotMark() {
+  return (
+    <svg viewBox="8 -20 104 104" className="pilot-mark" aria-hidden="true">
+      <Eagle />
+      <PilotCap />
+    </svg>
+  );
+}
+
+function PilotCap() {
+  return (
+    <>
+      <path d="M24 20C12 2 28-15 60-15S108 2 96 20C84 14 73 12 60 12S36 14 24 20Z" fill="#047857" />
+      <path d="M24 20C36 14 47 12 60 12s24 2 36 8l-1 9C84 23 73 21 60 21s-24 2-35 8Z" fill="#241c18" />
+      <path d="M29 27c10-4 20-6 31-6s21 2 31 6c3 6-1 9-6 8-8-4-16-5-25-5s-17 1-25 5c-5 1-9-2-6-8Z" fill="#3a2f29" />
+      <Both>
+        <path d="M56 0C48-5 40-5 33-1c5 1 7 3 9 5 5 2 9 1 14-1Z" fill="#f2c14b" />
+      </Both>
+      <circle cx="60" cy="1" r="6.5" fill="#f2c14b" />
+      <path d="M60-3l1.3 2.7 3 .4-2.2 2 .6 3L60 3.6l-2.7 1.5.6-3-2.2-2 3-.4Z" fill="#047857" />
+    </>
   );
 }

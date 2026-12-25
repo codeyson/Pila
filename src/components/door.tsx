@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KapilaFigure } from "@/kapila/figure";
+import { KapilaFigure, PilotFigure } from "@/kapila/figure";
 
 /**
  * A page with one form (sign up, sign in, the Staff PIN). One column on a phone;
@@ -11,7 +11,8 @@ export function Door({ words, children }: { words: ReactNode; children: ReactNod
       <div className="door-words">
         {words}
         <div className="door-cast" aria-hidden="true">
-          {[2, 5, 1, 8].map((n) => (
+          <PilotFigure />
+          {[2, 5, 1].map((n) => (
             <KapilaFigure key={n} number={n} />
           ))}
         </div>

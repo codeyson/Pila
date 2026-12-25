@@ -8,7 +8,7 @@ import { savePushSubscription } from "./actions";
 
 const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
-type State = "unsupported" | "idle" | "working" | "on" | "denied" | "failed";
+type State = "checking" | "unsupported" | "idle" | "working" | "on" | "denied" | "failed";
 
 function urlBase64ToUint8Array(base64: string) {
   const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
@@ -19,7 +19,7 @@ function urlBase64ToUint8Array(base64: string) {
 /** "Notify me": asks for notification permission and subscribes this browser to the Ticket. */
 export function NotifyButton({ token, lang }: { token: string; lang: Lang }) {
   const t = customerText(lang);
-  const [state, setState] = useState<State>("unsupported");
+  const [state, setState] = useState<State>("checking");
 
   useEffect(() => {
     const supported = Boolean(publicKey) && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -59,7 +59,16 @@ export function NotifyButton({ token, lang }: { token: string; lang: Lang }) {
     }
   }
 
-  if (state === "unsupported") return null;
+  if (state === "checking") return null;
+  // iPhone browsers and old phones: the open page is the alert.
+  if (state === "unsupported") {
+    return (
+      <p className="hint">
+        <BellIcon />
+        {t.notifyUnsupported}
+      </p>
+    );
+  }
   if (state === "on") {
     return (
       <p className="hint">
@@ -78,7 +87,7 @@ export function NotifyButton({ token, lang }: { token: string; lang: Lang }) {
   }
   return (
     <>
-      <button className="button button-secondary" type="button" onClick={enable} disabled={state === "working"}>
+      <button className="button" type="button" onClick={enable} disabled={state === "working"}>
         <BellIcon />
         {state === "working" ? t.notifyTurningOn : t.notifyMe}
       </button>

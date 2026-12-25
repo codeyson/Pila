@@ -168,3 +168,26 @@ describe("ratings and Insights", () => {
     expect(await queue.getInsights(SHOP)).toMatchObject({ served: 0, averageWaitMinutes: null });
   });
 });
+
+describe("a skipped Customer at the counter", () => {
+  it("shows Staff who missed their call, and lets them bring the Customer back to go next", async () => {
+    await queue.addWalkIn(SHOP);
+    await join();
+    await queue.callNext(SHOP);
+    await queue.skip(SHOP);
+    expect((await queue.getStaffView(SHOP))!.missed).toEqual([{ number: 1, graceEndsAt: "2027-01-10T01:05:00.000Z" }]);
+
+    expect(await queue.bringBack(SHOP, 1)).toEqual({ kind: "returned" });
+    expect(await queue.getStaffView(SHOP)).toMatchObject({ missed: [], servedToday: 0, line: [{ number: 1, returned: true }, { number: 2 }] });
+  });
+
+  it("stops offering it once the grace period ends", async () => {
+    await join();
+    await queue.callNext(SHOP);
+    await queue.skip(SHOP);
+    minutes(5);
+    expect((await queue.getStaffView(SHOP))!.missed).toEqual([]);
+    expect(await queue.bringBack(SHOP, 1)).toEqual({ kind: "too_late" });
+    expect(await queue.bringBack(SHOP, 9)).toEqual({ kind: "not_found" });
+  });
+});

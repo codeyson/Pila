@@ -7,7 +7,7 @@ import type { AdminBusiness } from "@/admin/admin";
 import { deleteBusiness, markPaid, resetOwnerPassword, setApproved, signInAdmin, signOutAdmin } from "./actions";
 import { AdminSignInForm, DeleteBusinessForm, ResetPasswordForm } from "./forms";
 
-export const metadata: Metadata = { title: "Pila admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
 export default function AdminPage() {
   return (
@@ -36,8 +36,8 @@ async function AdminContent() {
     return (
       <>
         <Brand />
-        <h1 className="business">Pila admin</h1>
-        <p className="lead">For the Pila team only.</p>
+        <h1 className="business">PilaPilot admin</h1>
+        <p className="lead">For the PilaPilot team only.</p>
         <AdminSignInForm action={signInAdmin} />
       </>
     );
@@ -55,7 +55,7 @@ async function AdminContent() {
       </div>
       <h1 className="business">Businesses</h1>
       <p className="lead">
-        {businesses.length} on Pila, {waiting} waiting for approval.
+        {businesses.length} on PilaPilot, {waiting} waiting for approval.
       </p>
       {businesses.map((b) => (
         <section key={b.slug} className="panel stack" aria-labelledby={`b-${b.slug}`}>

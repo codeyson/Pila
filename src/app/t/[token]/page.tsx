@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { Brand } from "@/components/icons";
@@ -10,9 +12,11 @@ import { getQueue } from "@/queue/server";
 import { LiveTicket } from "./live-ticket";
 import { RememberTicket } from "./remember-client";
 
+export const metadata: Metadata = { title: "Your ticket" };
+
 export default function TicketPage({ params }: PageProps<"/t/[token]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <Ticket params={params} />
     </Suspense>
   );

@@ -5,8 +5,10 @@ import { PlusIcon } from "@/components/icons";
 import { KapilaFigure } from "@/kapila/figure";
 import { kapilaFor } from "@/kapila/kapila";
 import { durationText, roundMinutes } from "@/queue/estimate";
-import type { LineEntry, StaffView } from "@/queue/queue";
+import type { StaffView } from "@/queue/queue";
+import { NO_CONNECTION, onceOnline, orOffline, rethrowUnlessOffline } from "@/lib/connection";
 import { usePoll } from "@/lib/use-poll";
+import { OfflineNote, offlineText } from "@/components/offline-note";
 import type { SignInState, StaffActionKind, StaffOutcome, WalkInOutcome } from "./actions";
 
 export function PinForm({
@@ -14,7 +16,7 @@ export function PinForm({
 }: {
   action: (prev: SignInState, formData: FormData) => Promise<SignInState>;
 }) {
-  const [state, formAction, pending] = useActionState(action, { error: null });
+  const [state, formAction, pending] = useActionState(orOffline(action, () => ({ error: NO_CONNECTION })), { error: null });
   return (
     <form action={formAction} className="form">
       <label htmlFor="pin" className="field-label">
@@ -52,47 +54,46 @@ export function StaffScreen({
   slug,
   initial,
   act,
+  bringBack,
   prioritize,
   giveNumber,
 }: {
   slug: string;
   initial: StaffView;
   act: (kind: StaffActionKind) => Promise<StaffOutcome>;
+  bringBack: (number: number) => Promise<StaffOutcome>;
   prioritize: (number: number, priority: boolean) => Promise<StaffOutcome>;
   giveNumber: (priority: boolean) => Promise<WalkInOutcome>;
 }) {
-  const [status, setStatus] = usePoll<StaffView>(`/api/staff/${encodeURIComponent(slug)}/status`, initial, 2000);
+  const [status, setStatus, staleSince] = usePoll<StaffView>(`/api/staff/${encodeURIComponent(slug)}/status`, initial, 2000);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<StaffActionKind | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [walkIn, setWalkIn] = useState<WalkInOutcome["walkIn"]>(null);
 
+  /** Every button goes through here, so a dropped connection says so and keeps the screen. */
+  function send<T extends StaffOutcome>(action: () => Promise<T>, then?: (outcome: T) => void) {
+    startTransition(async () => {
+      try {
+        const outcome = await action();
+        setStatus(outcome.status);
+        setMessage(outcome.message);
+        then?.(outcome);
+      } catch (error) {
+        rethrowUnlessOffline(error);
+        // The tap may still have reached Pila, so look before tapping again.
+        setMessage("No internet. Once you're back online, check the number above before you tap again.");
+        onceOnline(() => setMessage(""));
+      } finally {
+        setRunning(null);
+      }
+    });
+  }
+
   function run(kind: StaffActionKind) {
     setRunning(kind);
-    startTransition(async () => {
-      const outcome = await act(kind);
-      setStatus(outcome.status);
-      setMessage(outcome.message);
-      setRunning(null);
-    });
-  }
-
-  function togglePriority(entry: LineEntry) {
-    startTransition(async () => {
-      const outcome = await prioritize(entry.number, !entry.priority);
-      setStatus(outcome.status);
-      setMessage(outcome.message);
-    });
-  }
-
-  function addWalkIn(priority: boolean) {
-    startTransition(async () => {
-      const outcome = await giveNumber(priority);
-      setStatus(outcome.status);
-      setMessage(outcome.message);
-      setWalkIn(outcome.walkIn);
-    });
+    send(() => act(kind));
   }
 
   const someoneCalled = status.nowServing !== null;
@@ -101,6 +102,7 @@ export function StaffScreen({
   return (
     <div className="staff">
       <div className="staff-now">
+        <OfflineNote since={staleSince} text={offlineText} />
         <section className="ticket" aria-label="Now serving">
           <header className="ticket-head">
             <span>Now serving</span>
@@ -134,7 +136,8 @@ export function StaffScreen({
             {running === "callNext" ? "Calling…" : next || !someoneCalled ? "Call next" : "Finish"}
             {next && running !== "callNext" && (
               <small>
-                Number {next.number}, {kapilaFor(next.number).name}
+                {someoneCalled ? `Done with ${status.nowServing}, then ` : "Number "}
+                {next.number}, {kapilaFor(next.number).name}
               </small>
             )}
           </span>
@@ -185,7 +188,7 @@ export function StaffScreen({
                     type="button"
                     aria-pressed={entry.priority}
                     aria-label={`Priority for number ${entry.number}`}
-                    onClick={() => togglePriority(entry)}
+                    onClick={() => send(() => prioritize(entry.number, !entry.priority))}
                     disabled={pending}
                   >
                     Priority
@@ -198,6 +201,31 @@ export function StaffScreen({
             <button className="button-link line-all" type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
               {showAll ? "Show fewer" : `Show all ${status.line.length}`}
             </button>
+          )}
+          {status.missed.length > 0 && (
+            <div className="missed" role="group" aria-labelledby="missed-title">
+              <h3 id="missed-title">Missed their call</h3>
+              <ul className="line-list">
+                {status.missed.map(({ number, graceEndsAt }) => (
+                  <li key={number}>
+                    <KapilaFigure number={number} />
+                    <span className="line-list-number">{number}</span>
+                    <span className="line-list-about">
+                      <GraceLeft until={graceEndsAt} />
+                    </span>
+                    <button
+                      className="chip"
+                      type="button"
+                      aria-label={`Bring back number ${number}`}
+                      onClick={() => send(() => bringBack(number))}
+                      disabled={pending}
+                    >
+                      Bring back
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <p className="field-help">Priority is for seniors, PWD and pregnant customers. They are called first.</p>
         </section>
@@ -221,11 +249,11 @@ export function StaffScreen({
               </div>
             )}
             <div className="walk-in-actions">
-              <button className="button button-secondary" type="button" onClick={() => addWalkIn(false)} disabled={pending}>
+              <button className="button button-secondary" type="button" onClick={() => send(() => giveNumber(false), (outcome) => setWalkIn(outcome.walkIn))} disabled={pending}>
                 <PlusIcon />
                 Regular
               </button>
-              <button className="button button-secondary" type="button" onClick={() => addWalkIn(true)} disabled={pending}>
+              <button className="button button-secondary" type="button" onClick={() => send(() => giveNumber(true), (outcome) => setWalkIn(outcome.walkIn))} disabled={pending}>
                 <PlusIcon />
                 Priority
               </button>
@@ -236,7 +264,7 @@ export function StaffScreen({
         {status.locked ? (
           <div className="notice" data-tone="locked" role="note">
             <p className="notice-title">The line can&apos;t open today</p>
-            <p>The shop&apos;s Pila subscription needs payment. Ask the owner to check the Owner page.</p>
+            <p>The shop&apos;s PilaPilot subscription needs payment. Ask the owner to check the Owner page.</p>
           </div>
         ) : (
           <div className="open-toggle">
@@ -256,6 +284,21 @@ export function StaffScreen({
       </div>
     </div>
   );
+}
+
+/** "4 min left to come back", counted on this device. */
+function GraceLeft({ until }: { until: string }) {
+  const [minutes, setMinutes] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setMinutes(Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 60_000)));
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 5_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [until]);
+  return minutes === null ? null : <>{minutes} min left to come back</>;
 }
 
 /** "12 min", counted on this device so it keeps moving. */

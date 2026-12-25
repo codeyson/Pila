@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { SMS_ON } from "@/lib/sms";
 import { getQueue } from "@/queue/server";
 
-export type JoinState = { error: "invalid_phone" | null; phone: string };
+export type JoinState = { error: "invalid_phone" | "offline" | null; phone: string };
 
 export async function joinQueue(slug: string, _prev: JoinState, formData: FormData): Promise<JoinState> {
   const phone = SMS_ON ? String(formData.get("phone") ?? "") : "";

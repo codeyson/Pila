@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { io } from "next/cache";
 import { Brand, BellIcon } from "@/components/icons";
 import { LangToggle } from "@/components/lang-toggle";
@@ -7,15 +9,18 @@ import { ShopName } from "@/components/shop-name";
 import { customerText, waitText } from "@/i18n/customer";
 import { getLang } from "@/i18n/server";
 import { getQueue } from "@/queue/server";
+import { TAGLINE } from "@/lib/brand";
 import { businessForPage } from "@/lib/current-slug";
 import { joinQueue } from "./actions";
 import { JoinForm, ResumeTicket } from "./join-client";
 
 // The page the Join QR opens. Joining is a button, not the page load itself,
 // so link previews and double scans don't create Tickets.
+export const metadata: Metadata = { title: "Get a number" };
+
 export default function JoinPage({ params }: PageProps<"/q/[slug]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <Join params={params} />
     </Suspense>
   );
@@ -88,6 +93,7 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
             <BellIcon />
             {t.joinHint}
           </p>
+          <p className="tagline">{TAGLINE}</p>
         </div>
       </div>
     </div>

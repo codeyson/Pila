@@ -9,6 +9,8 @@ import { setOwnerCookie } from "@/lib/owner-cookie";
 export interface SignUpState {
   error: string | null;
   field: SignUpField | null;
+  /** The email already has a Business, so offer to sign in. */
+  emailTaken?: boolean;
   /** What was typed (not the password), because React resets the form after each submit. */
   values: { businessName: string; email: string; mobile: string; slug: string };
 }
@@ -44,7 +46,7 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
         values: { ...values, slug: result.suggestion },
       };
     case "email_taken":
-      return { error: "This email already has a business on Pila. Sign in instead.", field: "email", values };
+      return { error: "This email already has a business on PilaPilot. Sign in instead.", field: "email", emailTaken: true, values };
     case "too_many":
       return { error: "Too many signups from this device. Try again in an hour.", field: null, values };
   }

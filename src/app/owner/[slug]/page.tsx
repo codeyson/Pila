@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { io } from "next/cache";
@@ -11,11 +13,14 @@ import { SlugForm, StaffPinForm, ThresholdForm } from "../forms";
 import { baseUrl } from "@/lib/base-url";
 import { InsightsPanel } from "./insights";
 import { SMS_ON } from "@/lib/sms";
+import { ShareStaffLink } from "../share-staff-link";
 import { SubscriptionNotice } from "../subscription-notice";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default function OwnerPage({ params, searchParams }: PageProps<"/owner/[slug]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <Owner params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -40,6 +45,7 @@ async function Owner({
     queue.getQueueStatus(slug),
   ]);
   if (!business || !stats || !insights || !status) notFound();
+  const origin = await baseUrl();
   const smsPercent = stats.smsMonthlyCap ? Math.min(100, Math.round((stats.smsThisMonth / stats.smsMonthlyCap) * 100)) : 100;
 
   return (
@@ -118,7 +124,7 @@ async function Owner({
           <h2 className="panel-title">SMS alert</h2>
           {!stats.approved && (
             <p className="note">
-              SMS turns on once Pila approves your business. Until then, customers get phone notifications only. We&apos;ll
+              SMS turns on once PilaPilot approves your business. Until then, customers get phone notifications only. We&apos;ll
               message you on your mobile number soon.
             </p>
           )}
@@ -128,12 +134,13 @@ async function Owner({
 
       <section className="panel" id="staff-pin">
         <h2 className="panel-title">Staff PIN</h2>
-        <StaffPinForm action={updateStaffPin.bind(null, slug)} />
+        <StaffPinForm action={updateStaffPin.bind(null, slug)} isSet={stats.staffPinSet} />
+        {stats.staffPinSet && <ShareStaffLink url={`${origin}/staff/${slug}`} shop={business.name} />}
       </section>
 
       <section className="panel">
         <h2 className="panel-title">Shop link</h2>
-        <SlugForm action={renameSlug.bind(null, slug)} current={slug} host={(await baseUrl()).replace(/^https?:\/\//, "")} />
+        <SlugForm action={renameSlug.bind(null, slug)} current={slug} host={origin.replace(/^https?:\/\//, "")} />
       </section>
       </div>
       </div>

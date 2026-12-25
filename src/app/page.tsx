@@ -1,16 +1,40 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand, QrIcon } from "@/components/icons";
-import { KapilaFigure } from "@/kapila/figure";
+import { KapilaFigure, PilotFigure } from "@/kapila/figure";
 import { CAST } from "@/kapila/kapila";
+import { TAGLINE } from "@/lib/brand";
 import { PRICE_PESOS, TRIAL_DAYS } from "@/lib/pricing";
 import { DemoShop } from "./demo-shop";
 
 // What a shop owner sees when the link is shared in Messenger.
 export const metadata: Metadata = {
-  title: "Pila: let your customers wait anywhere",
+  title: { absolute: "PilaPilot: let your customers wait anywhere" },
   description: "A virtual queue for clinics, barbers and small shops in the Philippines. Set up in 2 minutes.",
 };
+
+const ASKS = [
+  {
+    q: "What do I need to run it?",
+    a: "One phone with internet and a printed QR poster. A TV or tablet that shows the number is nice to have, not required.",
+  },
+  {
+    q: "What if a customer has no phone or data?",
+    a: "Your staff give them a number with one tap, and you call it out as usual. Someone with them can follow it on another phone.",
+  },
+  {
+    q: "What if a customer isn't there when called?",
+    a: "Tap Skip and the line moves on. They have 5 minutes to come back, and then they go next.",
+  },
+  {
+    q: "Do customers install anything?",
+    a: "No. The QR code opens a web page with their number. There is no app and no account.",
+  },
+  {
+    q: "What happens after the free trial?",
+    a: `It's ₱${PRICE_PESOS} a month by GCash. If you don't pay, your line pauses until you do. Nothing is charged by itself.`,
+  },
+];
 
 // The sales page for shop owners. Customers get their number only from the QR code
 // in the shop, so there is deliberately no way to join a line from here.
@@ -23,7 +47,7 @@ export default function Home() {
           <Link className="nav-link" href="/owner">
             Owner sign in
           </Link>
-          <Link className="button button-inline" href="/signup">
+          <Link className="button button-inline nav-trial" href="/signup">
             Start free trial
           </Link>
         </nav>
@@ -55,7 +79,7 @@ export default function Home() {
         <aside className="customer-note" aria-label="For customers">
           <QrIcon />
           <p>
-            <strong>Here to get a number?</strong> Scan the Pila QR code at the shop. Numbers are only given out
+            <strong>Here to get a number?</strong> Scan the PilaPilot QR code at the shop. Numbers are only given out
             there, so nobody can hold a place from home.
           </p>
         </aside>
@@ -120,6 +144,17 @@ export default function Home() {
         </ul>
       </section>
 
+      <section className="wrap pilot-band" aria-labelledby="pilot-title">
+        <PilotFigure />
+        <div>
+          <h2 id="pilot-title">{TAGLINE}</h2>
+          <p>
+            Meet the pilot. This Philippine eagle guides the line, so your staff can look after the customer in the chair
+            instead of the crowd at the door.
+          </p>
+        </div>
+      </section>
+
       <div className="board">
         <section className="wrap section" aria-labelledby="price-title">
           <div className="bill">
@@ -157,9 +192,26 @@ export default function Home() {
         </section>
       </div>
 
+      <section className="wrap section section-first" aria-labelledby="ask-title">
+        <div className="section-head">
+          <h2 id="ask-title">Before you start</h2>
+          <p>What shop owners usually want to know.</p>
+        </div>
+        <div className="asks">
+          {ASKS.map(({ q, a }) => (
+            <details key={q}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       <footer className="wrap site-foot">
         <Brand />
-        <p>A virtual queue for small shops in the Philippines.</p>
+        <p>
+          <strong>{TAGLINE}</strong> A virtual queue for small shops in the Philippines.
+        </p>
         <nav aria-label="Footer">
           <Link className="nav-link" href="/owner">
             Owner sign in

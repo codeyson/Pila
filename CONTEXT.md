@@ -1,6 +1,6 @@
 # Pila
 
-Pila is a virtual queue for small businesses in the Philippines. A customer scans a QR code at the shop, gets a number, and can leave the line. Pila notifies them on their phone when their turn is near.
+PilaPilot (called Pila until December 2026) is a virtual queue for small businesses in the Philippines. A customer scans a QR code at the shop, gets a number, and can leave the line. Pila notifies them on their phone when their turn is near.
 
 ## Glossary
 
@@ -14,7 +14,7 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 - **Get started checklist**: What a new Owner sees on the Owner page: set a Staff PIN, print the Join QR poster, join your own Queue once to try it. It disappears when all three are done.
 - **Pila team**: The people who run Pila itself (the founder). They approve Businesses, mark payments, reset forgotten Owner passwords and delete a Business on the Owner's request, all by hand. Signups aren't verified by email or SMS; the Pila team checks a Business when it Approves it.
 - **Owner**: The one login for a Business (email and password, chosen at Signup). The Owner page (`/owner`) sets the Alert threshold and Staff PIN, prints the Join QR poster, and shows today's served count and this month's SMS. The Owner can share a **Staff link** (protected by a PIN) with workers.
-- **Staff session**: A Staff phone signed in with the Staff PIN (a cookie). Changing the PIN signs out every Staff session.
+- **Staff session**: A Staff phone signed in with the Staff PIN (a cookie). The signed-in Owner can run the line without one. Changing the PIN signs out every Staff session.
 - **Staff**: Anyone with the Staff link. They run the Queue from the **Staff screen**.
 - **Queue**: The single line of a Business. One Queue per Business for now. It is either **open** (accepting joins) or **closed**.
 - **Queue day**: One day of a Queue, in the Business's time zone. It holds that day's Tickets and the last Number given out, which is why Numbers restart at 1 every day.
@@ -28,6 +28,8 @@ Pila is a virtual queue for small businesses in the Philippines. A customer scan
 - **Call again**: The Staff action that rings for the called Customer once more: on the TV, on their Ticket page and as a push notification.
 - **Priority lane**: Seniors, PWD and pregnant Customers, whom Staff mark on the Staff screen. They are called before everyone else, except Customers back from a Skip. Customers can't mark themselves.
 - **Walk-in**: A Ticket that Staff give by hand to a Customer without a phone. It takes the next Number like any other, and Staff can give one even when the Queue is closed. A companion can scan its code to follow it.
+- **The pilot**: The mascot, a Philippine eagle in a pilot's cap (`PilotFigure`). It stands for PilaPilot itself, never for a Customer; the Agila Ka-pila has no cap.
+- **Bring back**: Staff return a skipped Customer to the front of the line within the grace period, the same as the Customer tapping "I'm back". For people without a phone.
 - **Ka-pila**: The Philippine animal every Ticket gets, chosen by its Number (12 of them, in a fixed order). The same one shows on the Ticket, the Staff screen and the TV, always under its Filipino name.
 - **Pace**: The median time at the counter over a Business's last 20 served Tickets (last 14 days). Unknown until 3 are served.
 - **Wait estimate**: The Pace times the people ahead, plus what's left of the current Customer's turn. Not shown while the Pace is unknown.

@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import type { QueueStatus } from "@/queue/queue";
 import { announce, chime, unlockSound } from "@/lib/chime";
 import { usePoll } from "@/lib/use-poll";
+import { useStayAwake } from "@/lib/use-stay-awake";
+import { OfflineNote } from "@/components/offline-note";
 import { BackLink } from "@/components/back-link";
 import { ShopName } from "@/components/shop-name";
 import { ExpandIcon, SoundIcon } from "@/components/icons";
-import { KapilaFigure } from "@/kapila/figure";
+import { TAGLINE } from "@/lib/brand";
+import { KapilaFigure, PilotFigure } from "@/kapila/figure";
 import { kapilaFor } from "@/kapila/kapila";
 
 /** How long a call fills the whole TV before it goes back to the board. */
@@ -26,13 +29,19 @@ export function LiveDisplay({
   joinUrl: string;
   backHref: string | null;
 }) {
-  const [status] = usePoll<QueueStatus>(`/api/display/${encodeURIComponent(slug)}`, initial, 2000);
+  const [status, , staleSince] = usePoll<QueueStatus>(`/api/display/${encodeURIComponent(slug)}`, initial, 2000);
   const [sound, setSound] = useState(false);
   const calling = useCall(status, sound);
   useStayAwake();
   const { nowServing, waitingCount } = status;
   // Three-digit Numbers are wider, so one fewer fits along the bottom.
   const upNext = status.upNext.slice(0, status.upNext.some((n) => n > 99) ? 4 : 5);
+
+  const idleText = !status.isOpen && waitingCount === 0
+    ? "See you tomorrow"
+    : waitingCount > 0
+      ? "We’ll call the next number soon"
+      : "Scan to get the first number";
 
   async function toggleSound() {
     if (sound) return setSound(false);
@@ -44,6 +53,7 @@ export function LiveDisplay({
 
   return (
     <div className="tv">
+      <OfflineNote since={staleSince} text={(time) => `No internet. Last updated ${time}.`} />
       <header className="tv-header">
         <ShopName name={status.businessName} className="tv-business" />
         <div className="tv-tools">
@@ -61,9 +71,15 @@ export function LiveDisplay({
       </header>
       <section className="tv-now" aria-live="polite" aria-atomic="true">
         {nowServing === null ? (
-          <p className="tv-idle">
-            {waitingCount > 0 ? "We’ll call the next number soon" : "Scan to get the first number"}
-          </p>
+          <>
+            <div>
+              <p className="tv-idle">{idleText}</p>
+              <p className="tv-tagline">{TAGLINE}</p>
+            </div>
+            <div className="tv-kapila">
+              <PilotFigure />
+            </div>
+          </>
         ) : (
           <>
             <div>
@@ -125,28 +141,6 @@ export function LiveDisplay({
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.().catch(() => {});
-}
-
-/** Keeps a tablet or laptop used as the TV from going to sleep, where the browser allows it. */
-function useStayAwake() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    let done = false;
-    async function request() {
-      if (document.visibilityState !== "visible" || !("wakeLock" in navigator)) return;
-      const next = await navigator.wakeLock.request("screen").catch(() => null);
-      if (done) next?.release();
-      else lock = next;
-    }
-    request();
-    // The browser drops the lock whenever the page is hidden.
-    document.addEventListener("visibilitychange", request);
-    return () => {
-      done = true;
-      document.removeEventListener("visibilitychange", request);
-      lock?.release();
-    };
-  }, []);
 }
 
 /** The Number being called right now, for a few seconds after each new ring; otherwise null. */

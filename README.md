@@ -1,6 +1,6 @@
-# Pila
+# PilaPilot
 
-A virtual queue for small businesses. Customers scan a QR code, get a number, and can leave the line; Pila tells them when it's almost their turn. See `CONTEXT.md` for the domain language and [issue #1](https://github.com/codeyson/Pila/issues/1) for the spec.
+A virtual queue for small businesses. Customers scan a QR code, get a number, and can leave the line; PilaPilot tells them when it's almost their turn. See `CONTEXT.md` for the domain language and [issue #1](https://github.com/codeyson/Pila/issues/1) for the spec.
 
 ## Run it locally
 

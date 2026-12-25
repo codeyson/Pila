@@ -1,20 +1,24 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { BackLink } from "@/components/back-link";
 import { Door } from "@/components/door";
 import { Brand } from "@/components/icons";
+import { PageLoading } from "@/components/page-loading";
 import { ShopName } from "@/components/shop-name";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { businessForPage } from "@/lib/current-slug";
 import { isStaffOf } from "@/staff/server";
-import { addWalkIn, setPriority, signInStaff, signOutStaff, staffAction } from "./actions";
+import { addWalkIn, bringBack, setPriority, signInStaff, signOutStaff, staffAction } from "./actions";
 import { PinForm, StaffScreen } from "./staff-client";
+
+export const metadata: Metadata = { title: "Staff screen" };
 
 export default function StaffPage({ params }: PageProps<"/staff/[slug]">) {
   return (
-    <Suspense fallback={<p className="lead">Loading…</p>}>
+    <Suspense fallback={<PageLoading />}>
       <Staff params={params} />
     </Suspense>
   );
@@ -30,11 +34,12 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
   // The Owner opens this from their dashboard, so give them a way back to it.
   const isOwner = (await currentOwnerBusiness()) === slug;
 
-  if (!(await isStaffOf(slug))) {
+  const isStaff = await isStaffOf(slug);
+  if (!isStaff && !isOwner) {
     return (
       <>
         <Brand />
-        {isOwner ? <BackLink href={`/owner/${slug}`} label="Dashboard" /> : <BackLink href="/" label="Home" />}
+        <BackLink href="/" label="Home" />
         <Door
           words={
             <>
@@ -53,9 +58,11 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
     <>
       <div className="topbar">
         <Brand />
-        <form action={signOutStaff.bind(null, slug)}>
-          <button className="button-link" type="submit">Sign out</button>
-        </form>
+        {isStaff && (
+          <form action={signOutStaff.bind(null, slug)}>
+            <button className="button-link" type="submit">Sign out</button>
+          </form>
+        )}
       </div>
       {isOwner && <BackLink href={`/owner/${slug}`} label="Dashboard" />}
       <ShopName name={status.businessName} />
@@ -63,6 +70,7 @@ async function Staff({ params }: { params: PageProps<"/staff/[slug]">["params"] 
         slug={slug}
         initial={status}
         act={staffAction.bind(null, slug)}
+        bringBack={bringBack.bind(null, slug)}
         prioritize={setPriority.bind(null, slug)}
         giveNumber={addWalkIn.bind(null, slug)}
       />

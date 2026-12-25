@@ -1,5 +1,5 @@
 import { Brand } from "@/components/icons";
-import { KapilaFigure } from "@/kapila/figure";
+import { PilotFigure } from "@/kapila/figure";
 
 // Shown for a mistyped or old link, e.g. a QR code from a shop that no longer uses Pila.
 export default function NotFound() {
@@ -7,7 +7,7 @@ export default function NotFound() {
     <div className="stack">
       <Brand />
       <div className="lost" aria-hidden="true">
-        <KapilaFigure number={1} />
+        <PilotFigure />
       </div>
       <h1 className="business">We can&apos;t find that page.</h1>
       <p className="lead">
