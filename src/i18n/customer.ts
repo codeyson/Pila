@@ -51,6 +51,7 @@ const en = {
   notifyMe: "Alert me as the line moves",
   notifyTurningOn: "Turning on…",
   notifyOn: "Notifications are on. We'll alert you each time a number is called.",
+  notifyTested: "Alerts are on, and we just sent you a test. Didn't see it? Allow notifications for this browser in your phone's settings.",
   notifyDenied: "Notifications are blocked in your browser settings. Keep this page open to follow your place.",
   notifyFailed: "Couldn't turn on notifications on this phone. Keep this page open instead.",
   bookmarkHint: "You can close this page. Scan the QR code again or open this link to come back to your ticket.",
@@ -122,6 +123,8 @@ const tl: CustomerText = {
   notifyMe: "Abisuhan ako kapag umusad ang pila",
   notifyTurningOn: "Binubuksan…",
   notifyOn: "Naka-on ang notifications. Aabisuhan ka namin tuwing may tatawaging numero.",
+  notifyTested:
+    "Naka-on na ang abiso, at nagpadala kami ng test. Hindi mo nakita? I-allow ang notifications ng browser na ito sa settings ng phone mo.",
   notifyDenied:
     "Naka-block ang notifications sa browser mo. Panatilihing bukas ang page na ito para masundan ang puwesto mo.",
   notifyFailed: "Hindi ma-on ang notifications sa phone na ito. Panatilihing bukas na lang ang page na ito.",

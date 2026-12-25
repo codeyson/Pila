@@ -16,11 +16,13 @@ export interface PushMessage {
   url: string;
 }
 
+export type PushOutcome = "sent" | "gone" | "failed";
+
 export interface Notifier {
   /** Sends one SMS. `to` is an E.164 Philippine mobile number, e.g. +639171234567. */
   sms(to: string, message: string): Promise<void>;
-  /** "gone" means the browser dropped the subscription; stop using it. */
-  push(target: PushTarget, message: PushMessage): Promise<"sent" | "gone">;
+  /** "gone" means the browser dropped the subscription; stop using it. "failed" means it wasn't delivered this time. */
+  push(target: PushTarget, message: PushMessage): Promise<PushOutcome>;
 }
 
 export interface SentSms {
@@ -28,25 +30,29 @@ export interface SentSms {
   message: string;
 }
 
-/** Records messages instead of sending them. Endpoints in goneEndpoints answer "gone". */
+/** Records messages instead of sending them. Endpoints in goneEndpoints answer "gone", in failingEndpoints "failed". */
 export function createFakeNotifier(): Notifier & {
   sent: SentSms[];
   pushed: { to: string; message: PushMessage }[];
   goneEndpoints: Set<string>;
+  failingEndpoints: Set<string>;
 } {
   const sent: SentSms[] = [];
   const pushed: { to: string; message: PushMessage }[] = [];
   const goneEndpoints = new Set<string>();
+  const failingEndpoints = new Set<string>();
   return {
     sent,
     pushed,
     goneEndpoints,
+    failingEndpoints,
     async sms(to, message) {
       sent.push({ to, message });
     },
     async push(target, message) {
       pushed.push({ to: target.endpoint, message });
-      return goneEndpoints.has(target.endpoint) ? "gone" : "sent";
+      if (goneEndpoints.has(target.endpoint)) return "gone";
+      return failingEndpoints.has(target.endpoint) ? "failed" : "sent";
     },
   };
 }

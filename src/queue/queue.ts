@@ -1,7 +1,7 @@
 import { BRAND } from "@/lib/brand";
 import { randomBytes } from "node:crypto";
 import type { Db } from "@/db/db";
-import type { Notifier, PushMessage, PushTarget } from "@/notify/notifier";
+import type { Notifier, PushMessage, PushOutcome, PushTarget } from "@/notify/notifier";
 import { dayIn } from "./day";
 import { normalizePhMobile } from "./phone";
 import { accessOn, type Access } from "./access";
@@ -218,8 +218,11 @@ export interface Queue {
   markPosterOpened(businessSlug: string): Promise<void>;
   /** The Customer leaves the line themselves (only while waiting or skipped). */
   leave(token: string): Promise<{ kind: "left" } | { kind: "cannot_leave" } | { kind: "not_found" }>;
-  /** Saves the browser's push subscription for a Ticket. False if the Ticket doesn't exist. */
-  savePushSubscription(token: string, subscription: PushTarget): Promise<boolean>;
+  /**
+   * Saves the browser's push subscription for a Ticket. With `confirm`, also sends a first
+   * alert, and keeps the subscription only if that alert went out. False if alerts are not on.
+   */
+  savePushSubscription(token: string, subscription: PushTarget, options?: { confirm?: boolean }): Promise<boolean>;
   /** Expires Tickets left unfinished from earlier days and deletes their phone numbers. Returns how many expired. */
   expireLeftoverTickets(): Promise<number>;
 }
@@ -378,7 +381,7 @@ async function pushesAfterCall(tx: Tx, queueDayId: string, statuses: TicketStatu
     `with line as (
        select id, (row_number() over (order by ${LINE_ORDER}) - 1)::int as ahead
          from ticket where queue_day_id = $1 and status = 'waiting')
-     select t.id, t.number, t.token, t.status, t.push_subscription, line.ahead,
+     select t.id, t.number, t.token, t.status, (t.push_subscription #>> '{}')::jsonb as push_subscription, line.ahead,
             (select max(number) from ticket where queue_day_id = $1 and status = 'called') as now_serving,
             b.name as business_name
        from ticket t
@@ -433,7 +436,7 @@ export function createQueue({
       ...pushes.map(async (p) => {
         const outcome = await notifier.push(p.target, p.message).catch((error) => {
           console.error("Push failed", error);
-          return "sent" as const;
+          return "failed" as const;
         });
         if (outcome === "gone") {
           await db.query(`update ticket set push_subscription = null where id = $1`, [p.ticketId]);
@@ -728,12 +731,28 @@ export function createQueue({
       return result;
     },
 
-    async savePushSubscription(token, subscription) {
-      const rows = await db.query(
-        `update ticket set push_subscription = $2::jsonb where token = $1 returning id`,
+    async savePushSubscription(token, subscription, { confirm = false } = {}) {
+      // ::text first: postgres.js encodes a jsonb parameter itself, so a ready-made
+      // JSON string would be stored as one long string instead of an object.
+      const [ticket] = await db.query<{ id: string; number: number }>(
+        `update ticket set push_subscription = $2::text::jsonb where token = $1 returning id, number`,
         [token, JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys })],
       );
-      return rows.length > 0;
+      if (!ticket) return false;
+      if (!confirm) return true;
+      const outcome: PushOutcome = await notifier
+        .push(subscription, {
+          title: "Alerts are on",
+          body: `You're #${ticket.number}. We'll alert you each time the line moves.`,
+          url: `/t/${token}`,
+        })
+        .catch((error) => {
+          console.error("Push failed", error);
+          return "failed";
+        });
+      if (outcome === "sent") return true;
+      await db.query(`update ticket set push_subscription = null where id = $1`, [ticket.id]);
+      return false;
     },
 
     async setAlertThreshold(businessSlug, threshold) {
