@@ -22,8 +22,18 @@ export function getDb(): Db {
   if (!sharedDb) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set. See README.md.");
-    // prepare: false keeps it compatible with Supabase's transaction pooler.
-    sharedDb = toDb(postgres(url, { prepare: false, onnotice: () => {} }));
+    sharedDb = toDb(
+      postgres(url, {
+        // Supabase's transaction pooler has no named prepared statements.
+        prepare: false,
+        // Before Supavisor 2.10 it also never answers a query sent while another is still
+        // running on the same connection, which hung every page on a busy server.
+        max_pipeline: 1,
+        // Seconds. If the pooler goes silent anyway, fail and reconnect instead of hanging.
+        query_timeout: 15,
+        onnotice: () => {},
+      }),
+    );
   }
   return sharedDb;
 }
