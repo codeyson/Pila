@@ -108,6 +108,8 @@ export interface LineEntry {
   walkIn: boolean;
   /** Back from a Skip, so called before everyone else. */
   returned: boolean;
+  /** The Owner's own Number, taken to try the line. */
+  test: boolean;
   /** When they joined (ISO time). */
   joinedAt: string;
 }
@@ -149,14 +151,17 @@ export interface OwnerStats {
   access: Access;
   /** Whether a Staff PIN exists, so workers can sign in. */
   staffPinSet: boolean;
-  /** The Get started checklist, or null once it's done (or for Businesses made by hand). */
+  /** The Get started checklist, or null once a Customer from the Join QR was called (or for Businesses made by hand). */
   checklist: GetStartedChecklist | null;
 }
 
 export interface GetStartedChecklist {
-  staffPinSet: boolean;
-  posterOpened: boolean;
-  triedJoining: boolean;
+  /** The Owner took a Number themselves and called it. */
+  triedLine: boolean;
+  /** The Owner's own Number is in line now, so what's left is to call it. */
+  testWaiting: boolean;
+  /** The Owner printed, saved or sent the Join QR poster, or put the QR on a TV. */
+  posterReady: boolean;
 }
 
 export interface Business {
@@ -182,8 +187,11 @@ export interface Queue {
     currentSlug: string,
     newSlug: string,
   ): Promise<{ kind: "ok"; slug: string } | { kind: "invalid" } | { kind: "taken" } | { kind: "business_not_found" }>;
-  /** Gives the Customer a Ticket. A phone number (optional) gets them the one SMS alert. */
-  join(businessSlug: string, options?: { phone?: string }): Promise<JoinResult>;
+  /**
+   * Gives the Customer a Ticket. A phone number (optional) gets them the one SMS alert.
+   * `test` marks the Owner's own Number, which the shop's stats leave out.
+   */
+  join(businessSlug: string, options?: { phone?: string; test?: boolean }): Promise<JoinResult>;
   /** Staff give a Number by hand to a Customer without a phone. Works on a closed Queue too, but not a locked one. */
   addWalkIn(businessSlug: string, options?: { priority?: boolean }): Promise<JoinResult>;
   /** Moves a waiting Ticket into or out of the priority lane. False if that Number isn't waiting. */
@@ -216,8 +224,8 @@ export interface Queue {
   getInsights(businessSlug: string): Promise<Insights | null>;
   /** A served Customer says how it went. They can change their mind. False if not served. */
   rate(token: string, rating: Rating): Promise<boolean>;
-  /** The Owner opened the Join QR poster page (a Get started step). */
-  markPosterOpened(businessSlug: string): Promise<void>;
+  /** The Owner printed, saved or sent the Join QR poster, or opened it on a TV (a Get started step). */
+  markPosterReady(businessSlug: string): Promise<void>;
   /** The Customer leaves the line themselves (only while waiting or skipped). */
   leave(token: string): Promise<{ kind: "left" } | { kind: "cannot_leave" } | { kind: "not_found" }>;
   /**
@@ -269,7 +277,7 @@ async function paceSeconds(db: Db, businessId: string, today: string): Promise<n
        from (select extract(epoch from t.served_at - t.called_at) as seconds
                from ticket t join queue_day q on q.id = t.queue_day_id
               where q.business_id = $1 and q.day > $2::date - 14
-                and t.status = 'served' and t.served_at > t.called_at
+                and t.status = 'served' and t.served_at > t.called_at and not t.is_test
               order by t.served_at desc limit ${PACE_SAMPLES}) latest`,
     [businessId, today],
   );
@@ -450,7 +458,12 @@ export function createQueue({
   /** Gives out the next Number. Walk-ins get one from Staff even when the Queue is closed. */
   function giveTicket(
     businessSlug: string,
-    { phone = null, walkIn = false, priority = false }: { phone?: string | null; walkIn?: boolean; priority?: boolean },
+    {
+      phone = null,
+      walkIn = false,
+      priority = false,
+      test = false,
+    }: { phone?: string | null; walkIn?: boolean; priority?: boolean; test?: boolean },
   ): Promise<JoinResult> {
     return db.transaction(async (tx) => {
       const [business] = await tx.query<{ id: string; timezone: string } & AccessRow>(
@@ -481,11 +494,11 @@ export function createQueue({
       // their screen; their one SMS waits until they're next instead.
       const token = newToken();
       await tx.query(
-        `insert into ticket (queue_day_id, number, token, phone, created_at, walk_in, priority_at, alert_when_next)
-         select $1, $2, $3, $4, $5, $7, case when $8 then $5::timestamptz end,
+        `insert into ticket (queue_day_id, number, token, phone, created_at, walk_in, priority_at, is_test, alert_when_next)
+         select $1, $2, $3, $4, $5, $7, case when $8 then $5::timestamptz end, $9,
                 (select count(*) from ticket where queue_day_id = $1 and status = 'waiting')
                   <= (select alert_threshold from business where id = $6)`,
-        [queueDay.id, queueDay.last_number, token, phone, clock.now(), business.id, walkIn, priority],
+        [queueDay.id, queueDay.last_number, token, phone, clock.now(), business.id, walkIn, priority, test],
       );
       return { kind: "joined", number: queueDay.last_number, token, day } as const;
     });
@@ -535,7 +548,7 @@ export function createQueue({
         phone = normalizePhMobile(options.phone);
         if (!phone) return { kind: "invalid_phone" };
       }
-      return giveTicket(businessSlug, { phone });
+      return giveTicket(businessSlug, { phone, test: options.test });
     },
 
     async addWalkIn(businessSlug, { priority = false } = {}) {
@@ -775,22 +788,33 @@ export function createQueue({
         approved: boolean;
         signed_up: boolean;
         staff_pin_set: boolean;
-        poster_opened: boolean;
-        tried_joining: boolean;
+        poster_ready: boolean;
+        tried_line: boolean;
+        test_waiting: boolean;
+        customer_called: boolean;
       } & AccessRow>(
         `select b.id, b.timezone, b.alert_threshold, b.sms_monthly_cap, b.approved, ${ACCESS_COLUMNS},
                 b.signed_up_at is not null as signed_up,
                 b.staff_pin_hash is not null as staff_pin_set,
-                b.poster_opened_at is not null as poster_opened,
-                exists (select 1 from queue_day q join ticket t on t.queue_day_id = q.id where q.business_id = b.id)
-                  as tried_joining
-           from business b where b.slug = $1`,
-        [businessSlug],
+                b.poster_opened_at is not null as poster_ready,
+                coalesce(tried.line, false) as tried_line,
+                coalesce(tried.waiting, false) as test_waiting,
+                coalesce(tried.customer, false) as customer_called
+           from business b
+           left join lateral (
+             select bool_or(t.is_test and t.called_at is not null) as line,
+                    bool_or(t.is_test and t.status = 'waiting'
+                            and q.day = ($2::timestamptz at time zone b.timezone)::date) as waiting,
+                    bool_or(not t.is_test and not t.walk_in and t.called_at is not null) as customer
+               from queue_day q join ticket t on t.queue_day_id = q.id
+              where q.business_id = b.id) tried on true
+          where b.slug = $1`,
+        [businessSlug, clock.now()],
       );
       if (!business) return null;
       const [served] = await db.query<{ count: number }>(
         `select count(t.id)::int as count from queue_day q join ticket t on t.queue_day_id = q.id
-          where q.business_id = $1 and q.day = $2 and t.status = 'served'`,
+          where q.business_id = $1 and q.day = $2 and t.status = 'served' and not t.is_test`,
         [business.id, dayIn(business.timezone, clock.now())],
       );
       return {
@@ -802,17 +826,17 @@ export function createQueue({
         access: accessToday(business, clock.now()),
         staffPinSet: business.staff_pin_set,
         checklist:
-          business.signed_up && !(business.staff_pin_set && business.poster_opened && business.tried_joining)
+          business.signed_up && !business.customer_called
             ? {
-                staffPinSet: business.staff_pin_set,
-                posterOpened: business.poster_opened,
-                triedJoining: business.tried_joining,
+                triedLine: business.tried_line,
+                testWaiting: business.test_waiting,
+                posterReady: business.poster_ready,
               }
             : null,
       };
     },
 
-    async markPosterOpened(businessSlug) {
+    async markPosterReady(businessSlug) {
       await db.query(
         `update business set poster_opened_at = $2 where slug = $1 and poster_opened_at is null`,
         [businessSlug, clock.now()],
@@ -921,11 +945,12 @@ export function createQueue({
         status: TicketStatus;
         priority: boolean;
         walk_in: boolean;
+        is_test: boolean;
         returned: boolean;
         created_at: Date;
         skipped_at: Date | null;
       }>(
-        `select t.number, t.status, t.priority_at is not null as priority, t.walk_in,
+        `select t.number, t.status, t.priority_at is not null as priority, t.walk_in, t.is_test,
                 t.returned_at is not null as returned, t.created_at, t.skipped_at
            from ticket t
            join queue_day q on q.id = t.queue_day_id
@@ -938,7 +963,7 @@ export function createQueue({
       const waiting = rows.filter((t) => t.status === "waiting");
       return {
         ...status,
-        servedToday: rows.filter((t) => t.status === "served").length,
+        servedToday: rows.filter((t) => t.status === "served" && !t.is_test).length,
         missed: rows
           .filter((t) => t.status === "skipped")
           .map((t) => ({ number: t.number, endsAt: new Date(t.skipped_at!).getTime() + GRACE_PERIOD_MS }))
@@ -949,6 +974,7 @@ export function createQueue({
           number: t.number,
           priority: t.priority,
           walkIn: t.walk_in,
+          test: t.is_test,
           returned: t.returned,
           joinedAt: iso(t.created_at)!,
         })),
@@ -968,14 +994,14 @@ export function createQueue({
           `select to_char(d, 'YYYY-MM-DD') as day, count(t.id)::int as served
              from generate_series($2::date - 6, $2::date, interval '1 day') d
              left join queue_day q on q.business_id = $1 and q.day = d::date
-             left join ticket t on t.queue_day_id = q.id and t.status = 'served'
+             left join ticket t on t.queue_day_id = q.id and t.status = 'served' and not t.is_test
             group by d order by d`,
           range,
         ),
         db.query<{ hour: number; joined: number }>(
           `select extract(hour from t.created_at at time zone $3)::int as hour, count(*)::int as joined
              from ticket t join queue_day q on q.id = t.queue_day_id
-            where q.business_id = $1 and q.day > $2::date - 7 and q.day <= $2::date
+            where q.business_id = $1 and q.day > $2::date - 7 and q.day <= $2::date and not t.is_test
             group by 1`,
           [...range, business.timezone],
         ),
@@ -996,7 +1022,7 @@ export function createQueue({
                   count(*) filter (where t.rating = 2)::int as okay,
                   count(*) filter (where t.rating = 1)::int as bad
              from ticket t join queue_day q on q.id = t.queue_day_id
-            where q.business_id = $1 and q.day > $2::date - 7 and q.day <= $2::date`,
+            where q.business_id = $1 and q.day > $2::date - 7 and q.day <= $2::date and not t.is_test`,
           range,
         ),
       ]);

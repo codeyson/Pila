@@ -53,6 +53,7 @@ const LINE_SHOWN = 8;
 export function StaffScreen({
   slug,
   initial,
+  joinQr,
   act,
   bringBack,
   prioritize,
@@ -60,6 +61,8 @@ export function StaffScreen({
 }: {
   slug: string;
   initial: StaffView;
+  /** The Join QR as SVG, for a Customer to scan off this screen. */
+  joinQr: string;
   act: (kind: StaffActionKind) => Promise<StaffOutcome>;
   bringBack: (number: number) => Promise<StaffOutcome>;
   prioritize: (number: number, priority: boolean) => Promise<StaffOutcome>;
@@ -172,7 +175,17 @@ export function StaffScreen({
             )}
           </div>
           {status.line.length === 0 ? (
-            <p className="note">Nobody is waiting. New numbers show up here on their own.</p>
+            <>
+              <p className="note">Nobody is waiting. New numbers show up here on their own.</p>
+              {status.isOpen && (
+                <details className="show-qr">
+                  <summary>Show your QR</summary>
+                  {/* The SVG comes from our own QR generator, not from user input. */}
+                  <div role="img" aria-label="QR code to join this line" dangerouslySetInnerHTML={{ __html: joinQr }} />
+                  <p className="field-help">Let a customer scan this to get a number.</p>
+                </details>
+              )}
+            </>
           ) : (
             <ol className="line-list">
               {(showAll ? status.line : status.line.slice(0, LINE_SHOWN)).map((entry) => (
@@ -181,7 +194,7 @@ export function StaffScreen({
                   <span className="line-list-number">{entry.number}</span>
                   <span className="line-list-about">
                     <WaitedFor since={entry.joinedAt} />
-                    {entry.returned ? " · Came back" : entry.walkIn ? " · Walk-in" : ""}
+                    {entry.returned ? " · Came back" : entry.walkIn ? " · Walk-in" : entry.test ? " · Your test" : ""}
                   </span>
                   <button
                     className="chip"

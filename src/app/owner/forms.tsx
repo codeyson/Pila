@@ -145,11 +145,3 @@ export function SlugForm({ action, current, host }: { action: Action; current: s
     </form>
   );
 }
-
-export function PrintButton() {
-  return (
-    <button className="button no-print" type="button" onClick={() => window.print()}>
-      Print
-    </button>
-  );
-}

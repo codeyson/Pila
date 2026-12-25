@@ -61,7 +61,18 @@ function ticketDay(day: string, lang: Lang) {
 
 const finished = new Set<TicketView["status"]>(["served", "expired", "left"]);
 
-export function LiveTicket({ token, initial, lang }: { token: string; initial: TicketView; lang: Lang }) {
+export function LiveTicket({
+  token,
+  initial,
+  lang,
+  isOwner,
+}: {
+  token: string;
+  initial: TicketView;
+  lang: Lang;
+  /** The shop's Owner is trying their own line, so show them the way back to call it. */
+  isOwner: boolean;
+}) {
   const t = customerText(lang);
   const [ticket, setTicket, staleSince] = usePoll<TicketView>(
     `/api/tickets/${encodeURIComponent(token)}`,
@@ -188,6 +199,7 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
         )}
       </div>
       <div className="stack ticket-side">
+        {isOwner && <OwnerNext slug={ticket.businessSlug} waiting={ticket.status === "waiting"} />}
         <p className="status" role="status" aria-atomic="true">
           {ticket.status === "waiting" && <span className="sr-only">{t.statusAhead(ticket.peopleAhead)} </span>}
           {statusMessage(ticket, t)}
@@ -268,6 +280,29 @@ export function LiveTicket({ token, initial, lang }: { token: string; initial: T
         )}
       </div>
     </div>
+  );
+}
+
+/** Only the signed-in Owner sees this. Like the other Owner pages, it is in English. */
+function OwnerNext({ slug, waiting }: { slug: string; waiting: boolean }) {
+  return (
+    <section className="owner-next" lang="en" aria-label="For the owner">
+      <p>
+        {waiting
+          ? "This is what your customers see. Now be the staff and call it."
+          : "That's the whole line, from joining to being called."}{" "}
+        <span className="field-help">Only you see this.</span>
+      </p>
+      {waiting ? (
+        <Link className="button" href={`/staff/${encodeURIComponent(slug)}`}>
+          Now call this number
+        </Link>
+      ) : (
+        <Link className="button button-secondary" href={`/owner/${encodeURIComponent(slug)}`}>
+          Back to your dashboard
+        </Link>
+      )}
+    </section>
   );
 }
 
