@@ -1,18 +1,26 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { io } from "next/cache";
 import { Brand, CheckIcon } from "@/components/icons";
+import { ShopName } from "@/components/shop-name";
 import { currentOwnerBusiness } from "@/owner/server";
 import { getQueue } from "@/queue/server";
 import { renameSlug, signOutOwner, updateAlertThreshold, updateStaffPin } from "../actions";
 import { SlugForm, StaffPinForm, ThresholdForm } from "../forms";
 import { baseUrl } from "@/lib/base-url";
+import { InsightsPanel } from "./insights";
+import { SMS_ON } from "@/lib/sms";
+import { ShareStaffLink } from "../share-staff-link";
 import { SubscriptionNotice } from "../subscription-notice";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default function OwnerPage({ params, searchParams }: PageProps<"/owner/[slug]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <Owner params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -30,8 +38,14 @@ async function Owner({
   await io(); // Stats use the current time, so render per request.
   if ((await currentOwnerBusiness()) !== slug) redirect("/owner");
   const queue = getQueue();
-  const [business, stats] = await Promise.all([queue.findBusiness(slug), queue.getOwnerStats(slug)]);
-  if (!business || !stats) notFound();
+  const [business, stats, insights, status] = await Promise.all([
+    queue.findBusiness(slug),
+    queue.getOwnerStats(slug),
+    queue.getInsights(slug),
+    queue.getQueueStatus(slug),
+  ]);
+  if (!business || !stats || !insights || !status) notFound();
+  const origin = await baseUrl();
   const smsPercent = stats.smsMonthlyCap ? Math.min(100, Math.round((stats.smsThisMonth / stats.smsMonthlyCap) * 100)) : 100;
 
   return (
@@ -42,7 +56,7 @@ async function Owner({
           <button className="button-link" type="submit">Sign out</button>
         </form>
       </div>
-      <h1 className="business">{business.name}</h1>
+      <ShopName name={business.name} />
       <div className="dash">
       <div className="dash-main">
       <SubscriptionNotice access={stats.access} />
@@ -71,21 +85,27 @@ async function Owner({
         </div>
       )}
 
-      <div className="stats">
+      <div className={SMS_ON ? "stats stats-3" : "stats"}>
+        <div className="stat">
+          <span className="label">Waiting now</span>
+          <strong>{status.waitingCount}</strong>
+        </div>
         <div className="stat">
           <span className="label">Served today</span>
           <strong>{stats.servedToday}</strong>
         </div>
-        <div className="stat">
-          <span className="label">SMS this month</span>
-          <strong>
-            {stats.smsThisMonth}
-            <span className="of"> / {stats.smsMonthlyCap}</span>
-          </strong>
-          <div className="meter" role="img" aria-label={`${smsPercent}% of this month's SMS used`}>
-            <span style={{ width: `${smsPercent}%` }} />
+        {SMS_ON && (
+          <div className="stat">
+            <span className="label">SMS used</span>
+            <strong>
+              {stats.smsThisMonth}
+              <span className="of"> / {stats.smsMonthlyCap}</span>
+            </strong>
+            <div className="meter" role="img" aria-label={`${smsPercent}% of this month's SMS used`}>
+              <span style={{ width: `${smsPercent}%` }} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <nav className="link-list" aria-label="Shop pages">
@@ -94,28 +114,33 @@ async function Owner({
         <Link href={`/display/${slug}`} className="link-row">Open the TV display</Link>
         <Link href={`/q/${slug}`} className="link-row">Open the customer page</Link>
       </nav>
+
+      <InsightsPanel insights={insights} />
       </div>
 
       <div className="dash-side">
-      <section className="panel">
-        <h2 className="panel-title">SMS alert</h2>
-        {!stats.approved && (
-          <p className="note">
-            SMS turns on once Pila approves your business. Until then, customers get phone notifications only. We&apos;ll
-            message you on your mobile number soon.
-          </p>
-        )}
-        <ThresholdForm action={updateAlertThreshold.bind(null, slug)} current={stats.alertThreshold} />
-      </section>
+      {SMS_ON && (
+        <section className="panel">
+          <h2 className="panel-title">SMS alert</h2>
+          {!stats.approved && (
+            <p className="note">
+              SMS turns on once PilaPilot approves your business. Until then, customers get phone notifications only. We&apos;ll
+              message you on your mobile number soon.
+            </p>
+          )}
+          <ThresholdForm action={updateAlertThreshold.bind(null, slug)} current={stats.alertThreshold} />
+        </section>
+      )}
 
       <section className="panel" id="staff-pin">
         <h2 className="panel-title">Staff PIN</h2>
-        <StaffPinForm action={updateStaffPin.bind(null, slug)} />
+        <StaffPinForm action={updateStaffPin.bind(null, slug)} isSet={stats.staffPinSet} />
+        {stats.staffPinSet && <ShareStaffLink url={`${origin}/staff/${slug}`} shop={business.name} />}
       </section>
 
       <section className="panel">
         <h2 className="panel-title">Shop link</h2>
-        <SlugForm action={renameSlug.bind(null, slug)} current={slug} host={(await baseUrl()).replace(/^https?:\/\//, "")} />
+        <SlugForm action={renameSlug.bind(null, slug)} current={slug} host={origin.replace(/^https?:\/\//, "")} />
       </section>
       </div>
       </div>

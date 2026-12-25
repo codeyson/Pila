@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
@@ -8,9 +9,11 @@ import { businessForPage } from "@/lib/current-slug";
 import { currentOwnerBusiness } from "@/owner/server";
 import { LiveDisplay } from "./live-display";
 
+export const metadata: Metadata = { title: "TV display" };
+
 export default function DisplayPage({ params }: PageProps<"/display/[slug]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="tv" />}>
       <Display params={params} />
     </Suspense>
   );

@@ -15,7 +15,7 @@ function HowToPay() {
   const note = process.env.PILA_PAYMENT_NOTE;
   return (
     <p>
-      Pay {PRICE_LINE} by GCash{note ? <>: {note}</> : null}. Then message the Pila team and we&apos;ll mark it paid.
+      Pay {PRICE_LINE} by GCash{note ? <>: {note}</> : null}. Then message the PilaPilot team and we&apos;ll mark it paid.
     </p>
   );
 }

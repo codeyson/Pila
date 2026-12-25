@@ -243,3 +243,30 @@ Built with the Hallmark skill (`.claude/skills/hallmark`). Fred chose the theme 
 - **Keys:** letterpress cards, 8px radius, 56px tall in the app (52px on the home page). They lift 1px on hover and press 1px when tapped. The language switch is a groove with a cotton card riding in it.
 - **Owner page:** one column on a phone, two from 60rem. **TV:** the warm-black board with cotton type. **Home:** the hero on a felt desk; the price on the black board.
 - **Checks:** `node .claude/skills/hallmark/scripts/sloplint.mjs src/app/globals.css --url <route>` (needs `puppeteer-core` and `CHROME_PATH`); keep it at 0 FAIL.
+
+---
+
+## Ka-pila (2026-12-24, adds to the restyle above)
+
+- **Every Ticket has an animal.** Twelve Philippine animals, drawn as cut-paper shapes in `src/kapila/figure.tsx`. Same 120 by 120 stage, front view, feet on the bottom edge. Each keeps its own colours, so the rest of a screen stays paper, ink, green and orange.
+- **They stand on something.** Place a figure on a real edge: the Ticket's tear line, the line's floor, the TV's lower band. Never floating in a circle or a tile.
+- **One name everywhere.** Use the Filipino name in both languages, so the phone matches the TV and the voice.
+- **Never the only cue.** The Number is always beside the animal.
+- **Being called fills the screen** in orange, on the phone and the TV. That is the only full-screen colour in the app.
+- **Motion:** figures walk in from the right (where the back of the line is), hop when called, and blink. All of it stops under `prefers-reduced-motion`.
+- **Charts:** one series, one green; the day or hour that matters at full strength, the rest in `--color-bar`.
+
+### Layout on every screen (quality check, 2026-12-24)
+
+- **Phones:** checked from 320px wide. Waits are written "3 hr 10 min" (`durationText`), never "190 min". Shop names over 28 letters use `ShopName`, which sets them smaller.
+- **Computers (60rem and up):** customer pages put the Ticket beside its news (`.pair`); pages with one form put the words beside the form (`Door`).
+- **TV:** every size is a multiple of `--u`, the smaller of 1% of the width and a share of the height, so the Next row never falls off the bottom. Don't use `vw` there.
+- **A phone on its side:** "your turn" sets the animal beside the Number.
+- **Long lines on the Staff screen:** 8 rows, then "Show all". On a computer Call next stays in view.
+
+### PilaPilot (2026-12-25)
+
+- **Name and tagline** come from `src/lib/brand.ts`: PilaPilot, "Sit back. Kami na sa pila." Lowercase "pila" stays the everyday word for a line. Old cookie, storage and repository names keep "pila".
+- **The pilot** marks the product: wordmark, app icon, sign-in pages, the TV with nobody called, error and not-found pages. Never on a Ticket.
+- **No signal:** keep the last known line on screen, say how old it is (`OfflineNote`), and turn a failed tap into a message (`src/lib/connection.ts`). A page is never replaced by an error.
+- **The Ticket says what to do** ("You can step out", "Almost your turn"), since the numbers are already on it.

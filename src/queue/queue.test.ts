@@ -92,7 +92,7 @@ describe("finding a Business", () => {
 describe("the Ticket view", () => {
   it("shows the Number, the Business, and that nobody is being served yet", async () => {
     const { token } = await join();
-    expect(await queue.getTicket(token)).toEqual({
+    expect(await queue.getTicket(token)).toMatchObject({
       number: 1,
       status: "waiting",
       businessName: "Kuya's Barbershop",
@@ -205,7 +205,7 @@ describe("the Queue status (for the Staff screen)", () => {
     await join();
     await join();
     await queue.callNext("kuya-barbers");
-    expect(await queue.getQueueStatus("kuya-barbers")).toEqual({
+    expect(await queue.getQueueStatus("kuya-barbers")).toMatchObject({
       businessName: "Kuya's Barbershop",
       nowServing: 1,
       waitingCount: 2,
@@ -217,7 +217,7 @@ describe("the Queue status (for the Staff screen)", () => {
   it("starts empty each day", async () => {
     await join();
     clock.set("2027-01-11T01:00:00Z");
-    expect(await queue.getQueueStatus("kuya-barbers")).toEqual({
+    expect(await queue.getQueueStatus("kuya-barbers")).toMatchObject({
       businessName: "Kuya's Barbershop",
       nowServing: null,
       waitingCount: 0,

@@ -1,19 +1,26 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { io } from "next/cache";
 import { Brand, BellIcon } from "@/components/icons";
 import { LangToggle } from "@/components/lang-toggle";
-import { customerText } from "@/i18n/customer";
+import { LineView } from "@/components/line-view";
+import { ShopName } from "@/components/shop-name";
+import { customerText, waitText } from "@/i18n/customer";
 import { getLang } from "@/i18n/server";
 import { getQueue } from "@/queue/server";
+import { TAGLINE } from "@/lib/brand";
 import { businessForPage } from "@/lib/current-slug";
 import { joinQueue } from "./actions";
 import { JoinForm, ResumeTicket } from "./join-client";
 
 // The page the Join QR opens. Joining is a button, not the page load itself,
 // so link previews and double scans don't create Tickets.
+export const metadata: Metadata = { title: "Get a number" };
+
 export default function JoinPage({ params }: PageProps<"/q/[slug]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <Join params={params} />
     </Suspense>
   );
@@ -34,7 +41,7 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
         <Brand />
         <LangToggle lang={lang} label={t.language} />
       </div>
-      <h1 className="business">{business.name}</h1>
+      <ShopName name={business.name} />
     </>
   );
 
@@ -55,12 +62,40 @@ async function Join({ params }: { params: PageProps<"/q/[slug]">["params"] }) {
   return (
     <div lang={lang} className="stack">
       {header}
-      <p className="lead">{t.joinLead}</p>
-      <JoinForm lang={lang} action={joinQueue.bind(null, business.slug)} />
-      <p className="hint">
-        <BellIcon />
-        {t.joinHint}
-      </p>
+      <div className={status && status.waitingCount > 0 ? "pair" : "stack"}>
+        {status && status.waitingCount > 0 ? (
+          <section className="shop-now">
+            <dl className="stats">
+              <div className="stat">
+                <dt className="label">{t.waiting}</dt>
+                <dd>{status.waitingCount}</dd>
+              </div>
+              {status.waitMinutes !== null && (
+                <div className="stat">
+                  <dt className="label">{t.joinWait}</dt>
+                  <dd className="cell-words">{waitText(t, status.waitMinutes)}</dd>
+                </div>
+              )}
+            </dl>
+            <LineView
+              serving={status.nowServing}
+              ahead={status.upNext.slice(0, 4)}
+              more={status.waitingCount - Math.min(4, status.upNext.length)}
+            />
+          </section>
+        ) : (
+          <p className="badge badge-open badge-fit">{t.nobodyWaiting}</p>
+        )}
+        <div className="stack">
+          <p className="lead">{t.joinLead}</p>
+          <JoinForm lang={lang} action={joinQueue.bind(null, business.slug)} />
+          <p className="hint">
+            <BellIcon />
+            {t.joinHint}
+          </p>
+          <p className="tagline">{TAGLINE}</p>
+        </div>
+      </div>
     </div>
   );
 }

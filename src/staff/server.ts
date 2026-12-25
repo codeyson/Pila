@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { getDb } from "@/db/postgres";
+import { currentOwnerBusiness } from "@/owner/server";
 import { createStaff, type Staff } from "./staff";
 
 let staff: Staff | undefined;
@@ -29,6 +30,11 @@ export async function staffCookieFor(businessSlug: string): Promise<{ name: stri
     if ((await getStaff().businessFor(cookie.value)) === businessSlug) return { name: cookie.name, token: cookie.value };
   }
   return null;
+}
+
+/** Who may run the line: Staff signed in with the PIN, or the signed-in Owner, who sets that PIN anyway. */
+export async function canRunLine(businessSlug: string): Promise<boolean> {
+  return (await isStaffOf(businessSlug)) || (await currentOwnerBusiness()) === businessSlug;
 }
 
 /** True when this request carries a valid Staff session for the Business. */

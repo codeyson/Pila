@@ -1,4 +1,4 @@
-# Pila
+# PilaPilot (repository: Pila)
 
 Virtual queue web app for small businesses in the Philippines. Read `CONTEXT.md` for the domain language before working.
 

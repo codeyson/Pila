@@ -39,7 +39,7 @@ describe("the one SMS alert", () => {
     expect(notifier.sent).toEqual([]);
     await queue.callNext(slug); // 2 ahead -> alert
     expect(notifier.sent).toEqual([
-      { to: "+639171234567", message: "Pila: #5, 2 na lang bago ka! Bumalik na sa Kuya's Barbershop." },
+      { to: "+639171234567", message: "PilaPilot: #5, 2 na lang bago ka! Bumalik na sa Kuya's Barbershop." },
     ]);
     await queue.callNext(slug);
     await queue.callNext(slug);
@@ -55,7 +55,7 @@ describe("the one SMS alert", () => {
     expect(notifier.sent).toEqual([]);
     await queue.callNext(slug); // next
     expect(notifier.sent).toEqual([
-      { to: "+639171234567", message: "Pila: #3, ikaw na ang susunod! Bumalik na sa Kuya's Barbershop." },
+      { to: "+639171234567", message: "PilaPilot: #3, ikaw na ang susunod! Bumalik na sa Kuya's Barbershop." },
     ]);
   });
 
@@ -128,7 +128,7 @@ describe("SMS after someone leaves", () => {
     expect(notifier.sent).toEqual([]);
     await queue.leave(second.token);
     expect(notifier.sent.map((s) => s.message)).toEqual([
-      "Pila: #4, 2 na lang bago ka! Bumalik na sa Kuya's Barbershop.",
+      "PilaPilot: #4, 2 na lang bago ka! Bumalik na sa Kuya's Barbershop.",
     ]);
   });
 });
