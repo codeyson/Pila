@@ -10,7 +10,7 @@ A virtual queue for small businesses. Customers scan a QR code, get a number, an
 4. `npm run create-business -- kuya-barbers "Kuya's Barbershop"` prints the join URL, the Staff screen URL and a Staff PIN.
 5. `npm run dev`, open the join URL on one phone/window and the Staff screen on another.
 
-Push notifications are optional: run `npm run vapid-keys`, paste the three lines into `.env.local`, and restart. Customers then see "Notify me when the line moves" on their ticket page. (On iPhone, push only works after adding the page to the Home Screen.)
+Push notifications are optional: run `npm run vapid-keys`, paste the three lines into `.env.local`, and restart. Customers then see "Notify me when the line moves" on their ticket page. (On iPhone, push needs iOS 16.4 or newer and only works after adding the ticket page to the Home Screen; the ticket page tells Customers how. Browsers inside Messenger, Facebook and Instagram have no push, so there it says to open the page in Chrome or Safari.)
 
 Give the shop owner a login with `npm run set-owner -- kuya-barbers owner@example.com "a long password"`; they sign in at `/owner`.
 

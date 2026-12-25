@@ -186,6 +186,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--color-muted);
 }
 .hint svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: var(--space-3xs); color: var(--color-primary); }
+/* A finger-sized target without moving the line it sits on. */
+.hint a { display: inline-block; padding-block: var(--space-sm); margin-block: calc(-1 * var(--space-sm)); }
 .status { font-size: var(--text-lg); font-weight: 600; text-align: center; text-wrap: balance; line-height: 1.35; }
 .status:empty { display: none; }
 .label { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
@@ -243,7 +245,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .button-secondary:hover { background-color: var(--color-paper-2); box-shadow: var(--edge-stock), var(--cast-stock-lift); }
 .button-secondary:active { box-shadow: var(--edge-stock); }
 .button-secondary:disabled { box-shadow: var(--edge-stock); }
-.button svg { width: 1.25rem; height: 1.25rem; }
+.button svg { flex: none; width: 1.25rem; height: 1.25rem; }
 .button-attention { background: var(--color-attention); color: var(--color-on-attention); }
 .button-attention:hover { background: var(--color-attention-hover); }
 .button-danger { background: var(--color-danger); color: var(--color-on-primary); }
@@ -496,11 +498,12 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
 .ticket-body-kapila .number { font-size: clamp(5.5rem, 30vw, 8.5rem); margin-left: -0.04em; }
 .ticket-body-kapila .number[data-digits="3"] { font-size: clamp(4rem, 21vw, 6rem); }
 .ticket-kapila-name { margin-top: var(--space-xs); font-size: var(--text-sm); font-weight: 500; opacity: 0.8; }
-.ticket-cells .cell-words { font-size: var(--text-xl); line-height: 1.35; }
+/* Words shrink with the phone, so "Anumang oras" fits its half on a 320px screen. */
+.ticket-cells .cell-words { font-size: clamp(1.0625rem, 5.4vw, var(--text-xl)); line-height: 1.35; }
 .ticket-cells .cell-sub { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; opacity: 0.75; }
 .ticket-cells:has(.cell-words) { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
 .ticket-cells .cell-words, .stat .cell-words { white-space: nowrap; }
-.stat .cell-words { font-size: var(--text-xl); line-height: 1.45; }
+.stat .cell-words { font-size: clamp(1.0625rem, 5.4vw, var(--text-xl)); line-height: 1.45; }
 .tick-in { animation: tv-in 400ms var(--ease-out); }
 .ticket[data-tone="done"] .kapila { opacity: 0.55; }
 
@@ -548,6 +551,16 @@ input[type="tel"].input-text { font-family: var(--font-figure); font-size: var(-
   .your-turn > .kapila { grid-row: 1 / 5; align-self: center; width: min(32vw, 62dvh); }
   .your-turn-number { margin-top: 0; }
   .your-turn h2 { margin-top: var(--space-sm); }
+  .your-turn .button { margin-top: var(--space-md); }
+}
+
+/* A small phone with the browser's bars showing: tighter, so nothing is cut off. */
+@media (max-height: 34rem) and (max-aspect-ratio: 4/3) {
+  .your-turn { padding-block: var(--space-md); }
+  .your-turn > .kapila { width: min(40vw, 24dvh); }
+  .your-turn-number { font-size: min(40vw, 25dvh); }
+  .your-turn h2 { margin-top: var(--space-md); }
+  .your-turn-lead { font-size: var(--text-lg); }
   .your-turn .button { margin-top: var(--space-md); }
 }
 

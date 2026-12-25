@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BellIcon } from "@/components/icons";
 import { customerText, type Lang } from "@/i18n/customer";
+import { alertHelp } from "@/lib/alert-help";
 import type { PushTarget } from "@/notify/notifier";
 import { savePushSubscription } from "./actions";
 
@@ -11,7 +12,7 @@ const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
 /** Set once this browser has working alerts, so later Tickets turn them on by themselves. */
 const WANTED = "pila:alerts";
 
-type State = "checking" | "unsupported" | "idle" | "working" | "on" | "tested" | "denied" | "failed";
+type State = "checking" | "unsupported" | "open_browser" | "home_screen" | "idle" | "working" | "on" | "tested" | "denied" | "failed";
 
 function urlBase64ToUint8Array(base64: string) {
   const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
@@ -46,7 +47,7 @@ export function NotifyButton({ token, lang }: { token: string; lang: Lang }) {
     const supported = Boolean(publicKey) && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
     let current = true;
     async function check() {
-      if (!supported) return "unsupported";
+      if (!supported) return (publicKey && alertHelp(navigator.userAgent, navigator.maxTouchPoints)) || "unsupported";
       if (Notification.permission === "denied") return "denied";
       if (Notification.permission !== "granted" || localStorage.getItem(WANTED) !== "on") return "idle";
       // They turned alerts on before, so a new Ticket gets them without another tap.
@@ -83,12 +84,12 @@ export function NotifyButton({ token, lang }: { token: string; lang: Lang }) {
   }
 
   if (state === "checking") return null;
-  // iPhone browsers and old phones: the open page is the alert.
-  if (state === "unsupported") {
+  // No alerts here: say how to get them, or that the open page is the alert.
+  if (state === "unsupported" || state === "open_browser" || state === "home_screen") {
     return (
       <p className="hint">
         <BellIcon />
-        {t.notifyUnsupported}
+        {state === "open_browser" ? t.notifyOpenBrowser : state === "home_screen" ? t.notifyHomeScreen : t.notifyUnsupported}
       </p>
     );
   }
